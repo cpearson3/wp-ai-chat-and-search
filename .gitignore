@@ -1,0 +1,50 @@
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# IDE Files
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Dependency directories
+/node_modules/
+
+# Build directories
+/dist/
+
+# Environment files
+.env
+.env.*
+
+# Log files
+*.log
+plugin.log
+error_log
+debug.log
+
+# WordPress specific
+*.pot
+*.po
+*.mo
+*.zip
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*~
+
+# Test configuration
+phpunit.xml
+phpcs.xml
+.phpcs.xml
+.phpunit.result.cache
+
+# Dev plans
+/plans/
+
+# Agent config
+.codex
+.agents

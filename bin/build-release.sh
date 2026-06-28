@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PLUGIN_SLUG="wp-ai-search"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUILD_DIR="${ROOT_DIR}/build"
+PACKAGE_DIR="${BUILD_DIR}/${PLUGIN_SLUG}"
+ZIP_FILE="${BUILD_DIR}/${PLUGIN_SLUG}.zip"
+
+cd "${ROOT_DIR}"
+
+rm -rf "${PACKAGE_DIR}" "${ZIP_FILE}"
+mkdir -p "${PACKAGE_DIR}"
+
+rsync -am \
+  --exclude-from="${ROOT_DIR}/.distignore" \
+  --exclude="bin" \
+  ./ "${PACKAGE_DIR}/"
+
+(
+  cd "${BUILD_DIR}"
+  zip -qr "${ZIP_FILE}" "${PLUGIN_SLUG}"
+)
+
+echo "Built ${ZIP_FILE}"

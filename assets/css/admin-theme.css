@@ -1,0 +1,712 @@
+/**
+ * Admin Theme
+ */
+
+:root {
+    /* Primary Blues */
+    --tw-blue: #042236;
+    --tw-blue-light: #0a3e5f;
+    --tw-blue-lighter: #105a8a;
+    --tw-blue-dark: #021624;
+    --tw-blue-darker: #010b12;
+
+    /* Secondary Greens */
+    --tw-green: #275c4d;
+    --tw-green-light: #347d69;
+    --tw-green-lighter: #419e85;
+    --tw-green-dark: #1a3d33;
+    --tw-green-darker: #0d1e19;
+
+    /* Light Blues */
+    --tw-light-blue: #052b43;
+    --tw-light-blue-light: #0a4a73;
+    --tw-light-blue-lighter: #0f69a3;
+    --tw-light-blue-dark: #031c2c;
+    --tw-light-blue-darker: #010e16;
+
+    /* Orange Accents */
+    --tw-orange: #aa5c0e;
+    --tw-orange-light: #d27311;
+    --tw-orange-lighter: #fa8a14;
+    --tw-orange-dark: #824609;
+    --tw-orange-darker: #5a3106;
+
+    /* Neutrals */
+    --tw-cream: #d9d2a4;
+    --tw-off-white: #faf6ee;
+    --tw-red: #a83235;
+    --tw-light: #f0f0f0;
+    --tw-dark: #000000;
+}
+
+/* Typography */
+.wp-ai-search-admin,
+.wp-ai-search-admin {
+    font-family: "Work Sans", sans-serif;
+    color: var(--tw-blue);
+}
+
+.wp-ai-search-admin h1,
+.wp-ai-search-admin h1,
+.wp-ai-search-admin h2,
+.wp-ai-search-admin h2,
+.wp-ai-search-admin h3,
+.wp-ai-search-admin h3,
+.wp-ai-search-admin h4,
+.wp-ai-search-admin h4,
+.wp-ai-search-admin h5,
+.wp-ai-search-admin h5,
+.wp-ai-search-admin h6,
+.wp-ai-search-admin h6 {
+    font-family: "Merriweather", serif;
+    color: var(--tw-blue);
+}
+
+/* Header */
+.wp-ai-search-header,
+.wp-ai-search-header {
+    background-color: var(--tw-blue);
+    background-image: linear-gradient(135deg,var(--tw-blue) 0%,var(--tw-green) 100%);
+    color: white;
+    padding: 20px 30px;
+    margin-bottom: 30px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.wp-ai-search-header h1,
+.wp-ai-search-header h1 {
+    color: white;
+    margin: 0 0 5px 0;
+    font-size: 32px;
+    font-weight: 400;
+}
+
+.wp-ai-search-header .subtitle,
+.wp-ai-search-header .subtitle {
+    font-family: "Work Sans", sans-serif;
+    font-size: 14px;
+    color: #fff;
+    padding-left: 0;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+.wp-ai-search-header-logo img,
+.wp-ai-search-header-logo img {
+    height: 40px;
+    width: auto;
+}
+
+/* Notices
+.wp-ai-search-header .notice,
+.wp-ai-search-header .notice {
+    background-color: #ffffff21;
+    border-radius: 6px;
+    border-left: 3px solid var(--tw-off-white);
+    border-color: var(--tw-off-white) !important;
+    color: var(--tw-off-white);
+} */
+
+/* Tabs / Navigation & Standard WP Tabs Override */
+.wp-ai-search-nav,
+.wp-ai-search-nav,
+.wp-ai-search-admin .nav-tab-wrapper,
+.wp-ai-search-admin .nav-tab-wrapper {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.wp-ai-search-nav-item,
+.wp-ai-search-nav-item,
+.wp-ai-search-admin .nav-tab,
+.wp-ai-search-admin .nav-tab {
+    padding: 10px 20px;
+    text-decoration: none;
+    color: var(--tw-blue) !important;
+    font-weight: 600;
+    background: white !important;
+    border: 1px solid #ddd !important;
+    border-radius: 6px !important;
+    margin-bottom: 0;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    height: auto;
+    line-height: normal;
+}
+
+.wp-ai-search-nav-item:hover,
+.wp-ai-search-nav-item:hover,
+.wp-ai-search-admin .nav-tab:hover,
+.wp-ai-search-admin .nav-tab:hover {
+    background: var(--tw-off-white) !important;
+    color: var(--tw-blue-light) !important;
+    border-color: #ccc !important;
+}
+
+.wp-ai-search-nav-item.active,
+.wp-ai-search-nav-item.active,
+.wp-ai-search-admin .nav-tab-active,
+.wp-ai-search-admin .nav-tab-active,
+.wp-ai-search-admin .nav-tab-active:focus,
+.wp-ai-search-admin .nav-tab-active:focus,
+.wp-ai-search-admin .nav-tab-active:hover,
+.wp-ai-search-admin .nav-tab-active:hover {
+    background: white !important;
+    color: var(--tw-green) !important;
+    border: 2px solid var(--tw-green) !important;
+    /* Double border effect: Green Border > White Gap > Content */
+    box-shadow: inset 0 0 0 2px #fff !important; 
+    /* Compensate for 2px border (vs 1px default) */
+    padding: 9px 19px !important;
+}
+
+/* Content Container */
+.wp-ai-search-content,
+.wp-ai-search-content {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    max-width: 1200px;
+}
+
+.wp-ai-search-view-system-prompt {
+    margin-left: 8px;
+    font-weight: 600;
+}
+
+.wp-ai-search-system-prompt-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.wp-ai-search-admin-modal[hidden] {
+    display: none;
+}
+
+.wp-ai-search-admin-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+}
+
+.wp-ai-search-admin-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 34, 54, 0.6);
+}
+
+.wp-ai-search-admin-modal__dialog {
+    position: relative;
+    width: min(900px, calc(100vw - 48px));
+    max-height: calc(100vh - 80px);
+    margin: 40px auto;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+}
+
+.wp-ai-search-admin-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.wp-ai-search-admin-modal__header h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.wp-ai-search-admin-modal__close {
+    font-size: 28px;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--tw-blue);
+}
+
+.wp-ai-search-admin-modal__body {
+    padding: 24px;
+    overflow: auto;
+    max-height: calc(100vh - 180px);
+}
+
+.wp-ai-search-admin-modal__body pre {
+    margin: 0;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--tw-blue-dark);
+}
+
+body.wp-ai-search-admin-modal-open {
+    overflow: hidden;
+}
+
+/* Form Styles */
+.wp-ai-search-admin input[type="text"],
+.wp-ai-search-admin input[type="password"],
+.wp-ai-search-admin input[type="email"],
+.wp-ai-search-admin input[type="number"],
+.wp-ai-search-admin textarea,
+.wp-ai-search-admin select,
+.wp-ai-search-admin input[type="text"],
+.wp-ai-search-admin input[type="password"],
+.wp-ai-search-admin input[type="email"],
+.wp-ai-search-admin input[type="number"],
+.wp-ai-search-admin textarea,
+.wp-ai-search-admin select,
+.wp-ai-search-admin .regular-text,
+.wp-ai-search-admin .large-text,
+.wp-ai-search-admin .regular-text,
+.wp-ai-search-admin .large-text {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-family: "Work Sans", sans-serif;
+}
+
+.wp-ai-search-admin input:focus,
+.wp-ai-search-admin textarea:focus,
+.wp-ai-search-admin select:focus,
+.wp-ai-search-admin input:focus,
+.wp-ai-search-admin textarea:focus,
+.wp-ai-search-admin select:focus {
+    border-color: var(--tw-blue);
+    box-shadow: 0 0 0 1px var(--tw-blue);
+    outline: none;
+}
+
+/* Buttons */
+.wp-ai-search-admin .button,
+.wp-ai-search-admin .button,
+.wp-ai-search-admin .button-primary,
+.wp-ai-search-admin .button-primary,
+.wp-ai-search-admin .submit .button-primary,
+.wp-ai-search-admin .submit .button-primary {
+    background-color: var(--tw-green) !important;
+    border-color: var(--tw-green-dark) !important;
+    color: white !important;
+    padding: 5px 20px !important;
+    border-radius: 4px !important;
+    transition: background-color 0.2s ease;
+    font-weight: 600;
+    height: auto;
+    line-height: normal;
+}
+
+.wp-ai-search-admin .button:hover,
+.wp-ai-search-admin .button:hover,
+.wp-ai-search-admin .button-primary:hover,
+.wp-ai-search-admin .button-primary:hover,
+.wp-ai-search-admin .submit .button-primary:hover,
+.wp-ai-search-admin .submit .button-primary:hover {
+    background-color: var(--tw-green-light) !important;
+    border-color: var(--tw-green) !important;
+    color: white !important;
+}
+
+.wp-ai-search-admin .button-secondary,
+.wp-ai-search-admin .button-secondary {
+    color: var(--tw-blue) !important;
+    border-color: var(--tw-blue) !important;
+    background: transparent !important;
+}
+
+.wp-ai-search-admin .button-secondary:hover,
+.wp-ai-search-admin .button-secondary:hover {
+    color: var(--tw-blue-light) !important;
+    border-color: var(--tw-blue-light) !important;
+    background: var(--tw-off-white) !important;
+}
+
+/* Sections */
+.wp-ai-search-section {
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eee;
+}
+
+.wp-ai-search-section:last-child {
+    border-bottom: none;
+}
+
+.wp-ai-search-section h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--tw-green);
+    padding-bottom: 10px;
+    display: inline-block;
+}
+
+/* Logs Table Overrides */
+.tablenav {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-content: center;
+    margin-bottom: 25px;
+}
+
+.tablenav form {
+    display: flex;
+    justify-content: space-around;
+}
+
+.tablenav br.clear {
+    display: none;
+}
+
+.wp-list-table {
+    border-collapse: collapse;
+    border-spacing: 0;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+    box-shadow: none;
+    background: transparent;
+}
+
+.wp-list-table thead th, .wp-list-table thead td {
+    background-color: transparent;
+    color: #8898aa;
+    font-weight: 600;
+    border-bottom: 1px solid #e9ecef;
+    padding: 15px 10px;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.wp-list-table thead th a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.wp-list-table thead th a:hover {
+    color: var(--tw-blue);
+}
+
+.wp-list-table tbody tr td,
+.wp-list-table tbody tr th {
+    padding: 15px 10px;
+    vertical-align: middle;
+    color: #525f7f;
+    font-size: 13px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.wp-list-table tbody tr:last-child td,
+.wp-list-table tbody tr:last-child th {
+    border-bottom: none;
+}
+
+.wp-list-table tbody tr:nth-child(odd) {
+    background-color: transparent;
+}
+
+.wp-list-table tbody tr:nth-child(even) {
+    background-color: transparent;
+}
+
+.wp-list-table tbody tr:hover {
+    background-color: #f6f9fc;
+}
+
+/* Checkbox Column Fix */
+.wp-list-table .check-column {
+    padding: 15px 0 0 10px !important;
+    width: 2.2em;
+}
+
+.wp-list-table .column-actions {
+    text-align: right;
+}
+
+
+/* Status Labels */
+.log-level {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.log-level-error { background: #fee2e2; color: #991b1b; }
+.log-level-warning { background: #fef3c7; color: #92400e; }
+.log-level-info { background: #dbeafe; color: #1e40af; }
+.log-level-debug { background: #f3f4f6; color: #374151; }
+
+/* Settings Form Grid */
+.form-table th {
+    font-weight: 600;
+    color: var(--tw-blue);
+}
+
+.description {
+    color: #666;
+    font-style: italic;
+}
+
+/* Password Fields */
+.password-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.password-field input {
+    min-width: 300px;
+}
+
+.password-field .wp-ai-search-reveal-api-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    width: 30px;
+    padding: 0 !important;
+}
+
+
+/* Modal Styles */
+.wp-ai-search-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wp-ai-search-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.wp-ai-search-modal-content {
+    position: relative;
+    background: white;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    z-index: 100001;
+}
+
+.wp-ai-search-modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--tw-blue);
+    border-radius: 8px 8px 0 0;
+}
+
+.wp-ai-search-modal-header h2 {
+    margin: 0;
+    color: white;
+    font-size: 20px;
+    border: none;
+    padding: 0;
+}
+
+.wp-ai-search-modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+.wp-ai-search-modal-close:hover {
+    opacity: 1;
+}
+
+.wp-ai-search-modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    border-radius: 0 0 8px 8px;
+}
+
+.wp-ai-search-modal-body pre {
+    background: #1e1e1e;
+    padding: 20px;
+    border: 1px solid #333;
+    border-radius: 6px;
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #d4d4d4;
+    overflow-x: auto;
+}
+
+/* JSON Syntax Highlighting */
+.wp-ai-search-modal-body pre .json-key {
+    color: #9cdcfe;
+    font-weight: 500;
+}
+
+.wp-ai-search-modal-body pre .json-string {
+    color: #ce9178;
+}
+
+.wp-ai-search-modal-body pre .json-number {
+    color: #b5cea8;
+}
+
+.wp-ai-search-modal-body pre .json-boolean {
+    color: #569cd6;
+    font-weight: 600;
+}
+
+.wp-ai-search-modal-body pre .json-null {
+    color: #569cd6;
+    font-style: italic;
+}
+
+/* Dashboard Styles */
+.wp-ai-search-dashboard-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 0;
+}
+
+.wp-ai-search-admin-card {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+}
+
+.wp-ai-search-admin-card-header {
+    padding: 15px 20px;
+    border-bottom: 1px solid #e5e5e5;
+    background: #f8f9fa;
+    border-radius: 8px 8px 0 0;
+}
+
+.wp-ai-search-admin-card-header h2 {
+    margin: 0;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    color: var(--tw-blue);
+}
+
+.wp-ai-search-admin-card-header h2 .dashicons {
+    margin-right: 10px;
+    color: var(--tw-green);
+}
+
+.wp-ai-search-admin-card-body {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.wp-ai-search-admin-card-body p {
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: #555;
+    line-height: 1.5;
+}
+
+.wp-ai-search-dashboard-stats {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1px solid #eee;
+}
+
+@media screen and (max-width: 782px) {
+    .wp-ai-search-dashboard-wrapper {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Chart Card Styles */
+.wp-ai-search-chart-card {
+    margin-bottom: 20px;
+}
+
+.wp-ai-search-chart-container {
+    position: relative;
+    height: 400px;
+    padding: 20px 10px 10px;
+}
+
+.wp-ai-search-chart-legend {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    padding: 15px 0 10px;
+    flex-wrap: wrap;
+}
+
+.wp-ai-search-chart-legend .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #555;
+    font-weight: 500;
+}
+
+.wp-ai-search-chart-legend .legend-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+@media screen and (max-width: 782px) {
+    .wp-ai-search-chart-container {
+        height: 300px;
+    }
+    
+    .wp-ai-search-chart-legend {
+        gap: 15px;
+    }
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "wp-ai-search/chat",
+  "version": "1.0.0",
+  "title": "AI Chat and Search",
+  "category": "widgets",
+  "icon": "search",
+  "description": "Add an AI chat and search experience powered by your WordPress content.",
+  "textdomain": "wp-ai-search",
+  "attributes": {
+    "mode": {
+      "type": "string",
+      "default": "modal"
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "placeholder": {
+      "type": "string",
+      "default": ""
+    },
+    "showCommonQuestions": {
+      "type": "boolean",
+      "default": true
+    },
+    "taxonomyId": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "supports": {
+    "align": true,
+    "html": false
+  }
+}

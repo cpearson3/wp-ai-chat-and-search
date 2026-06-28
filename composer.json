@@ -1,0 +1,14 @@
+{
+    "name": "wordpress-ai-search/wordpress-plugin",
+    "description": "A WordPress plugin with AI-powered search capabilities",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.3"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true
+        }
+    }
+}

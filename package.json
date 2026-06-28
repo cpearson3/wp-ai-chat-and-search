@@ -1,0 +1,14 @@
+{
+  "name": "wp-ai-search",
+  "version": "1.0.0",
+  "description": "AI chat and search for WordPress.",
+  "private": true,
+  "scripts": {
+    "build": "wp-scripts build",
+    "start": "wp-scripts start",
+    "lint:js": "wp-scripts lint-js"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^30.23.0"
+  }
+}
