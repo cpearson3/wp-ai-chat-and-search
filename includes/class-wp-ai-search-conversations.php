@@ -291,7 +291,7 @@ class WP_AI_Search_Conversations {
 
         $conversation_id = absint($conversation_id);
         $role = self::sanitize_role($role);
-        $content = self::sanitize_message_content($content, 12000);
+        $content = self::sanitize_message_content($content, 12000, true);
 
         if (!$conversation_id || $role === '' || $content === '') {
             return new WP_Error('invalid_message', __('A valid conversation, role, and message are required.', 'wp-ai-search'), ['status' => 400]);
@@ -378,11 +378,29 @@ class WP_AI_Search_Conversations {
 
         return array_slice(array_map(function($source) {
             $source = is_array($source) ? $source : [];
+            $type = sanitize_key($source['type'] ?? '');
+            $type = in_array($type, ['post', 'page', 'product'], true) ? $type : '';
+            $product = isset($source['product']) && is_array($source['product']) ? $source['product'] : [];
+
             return [
                 'title' => sanitize_text_field($source['title'] ?? __('Untitled', 'wp-ai-search')),
+                'permalink' => esc_url_raw($source['permalink'] ?? ($source['url'] ?? '')),
                 'url' => esc_url_raw($source['permalink'] ?? ($source['url'] ?? '')),
                 'content' => self::sanitize_message_content($source['content'] ?? ($source['excerpt'] ?? ''), 500),
                 'post_id' => isset($source['post_id']) ? absint($source['post_id']) : 0,
+                'type' => $type,
+                'product' => $type === 'product' ? [
+                    'price_html' => wp_kses_post($product['price_html'] ?? ''),
+                    'price_text' => sanitize_text_field($product['price_text'] ?? ''),
+                    'image_url' => esc_url_raw($product['image_url'] ?? ''),
+                    'sku' => sanitize_text_field($product['sku'] ?? ''),
+                    'short_description' => self::sanitize_message_content($product['short_description'] ?? '', 300),
+                    'stock_status' => sanitize_text_field($product['stock_status'] ?? ''),
+                    'is_in_stock' => !empty($product['is_in_stock']),
+                    'average_rating' => isset($product['average_rating']) ? (float) $product['average_rating'] : 0,
+                    'review_count' => isset($product['review_count']) ? absint($product['review_count']) : 0,
+                    'button_text' => sanitize_text_field($product['button_text'] ?? ''),
+                ] : [],
             ];
         }, $sources), 0, 8);
     }
@@ -473,9 +491,17 @@ class WP_AI_Search_Conversations {
         return in_array($role, ['user', 'assistant', 'system'], true) ? $role : '';
     }
 
-    private static function sanitize_message_content($content, $max_length) {
+    private static function sanitize_message_content($content, $max_length, $preserve_markdown = false) {
         $content = wp_strip_all_tags((string) $content);
-        $content = trim(preg_replace('/\s+/', ' ', $content));
+        if ($preserve_markdown) {
+            $content = str_replace(["\r\n", "\r"], "\n", $content);
+            $content = preg_replace('/[ \t]+/', ' ', $content);
+            $content = preg_replace('/ *\n */', "\n", $content);
+            $content = preg_replace('/\n{3,}/', "\n\n", $content);
+            $content = trim($content);
+        } else {
+            $content = trim(preg_replace('/\s+/', ' ', $content));
+        }
         return function_exists('mb_substr') ? mb_substr($content, 0, $max_length) : substr($content, 0, $max_length);
     }
 

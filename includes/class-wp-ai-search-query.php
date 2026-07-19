@@ -15,7 +15,7 @@ class WP_AI_Search_Query {
 
         $ranked_results = array();
         $candidate_limit = max($max_results * 3, $max_results);
-        $searchable_post_types = get_option('wp_ai_search_plugin_searchable_post_types', array('post', 'page'));
+        $searchable_post_types = self::get_searchable_post_types();
         $taxonomy_id = absint($taxonomy_id);
 
         if (!empty($post_ids) && is_array($post_ids)) {
@@ -108,12 +108,14 @@ class WP_AI_Search_Query {
             $title = get_the_title();
             $content = wp_strip_all_tags(get_the_content());
             $content = apply_filters('wp_ai_search_pre_ai_content', $content, $post_id);
+            $post_type = get_post_type($post_id);
 
             if (!isset($ranked_results[$post_id])) {
                 $ranked_results[$post_id] = array(
                     'title' => $title,
                     'content' => $content,
                     'permalink' => get_permalink(),
+                    'type' => $post_type,
                     'post_id' => $post_id,
                     'match_count' => 0,
                     'title_match_count' => 0,
@@ -121,6 +123,9 @@ class WP_AI_Search_Query {
                     'best_position' => PHP_INT_MAX,
                     'position_total' => 0,
                 );
+
+                $ranked_results[$post_id] = self::add_product_data($ranked_results[$post_id], $post_id);
+                $content = $ranked_results[$post_id]['content'];
             }
 
             foreach ($search_terms as $term_index => $term) {
@@ -148,5 +153,57 @@ class WP_AI_Search_Query {
         }
 
         wp_reset_postdata();
+    }
+
+    private static function get_searchable_post_types() {
+        $post_types = get_option('wp_ai_search_plugin_searchable_post_types', array('post', 'page'));
+        $post_types = is_array($post_types) ? $post_types : array('post', 'page');
+
+        if (post_type_exists('product')) {
+            $post_types[] = 'product';
+        }
+
+        return array_values(array_unique(array_filter(array_map('sanitize_key', $post_types))));
+    }
+
+    private static function add_product_data($result, $post_id) {
+        if ($result['type'] !== 'product' || !function_exists('wc_get_product')) {
+            return $result;
+        }
+
+        $product = wc_get_product($post_id);
+        if (!$product) {
+            return $result;
+        }
+
+        $image_id = $product->get_image_id();
+        $image_url = $image_id ? wp_get_attachment_image_url($image_id, 'woocommerce_thumbnail') : '';
+
+        $result['product'] = array(
+            'price_html' => wp_kses_post($product->get_price_html()),
+            'price_text' => wp_strip_all_tags($product->get_price_html()),
+            'image_url' => $image_url ? esc_url_raw($image_url) : '',
+            'sku' => sanitize_text_field($product->get_sku()),
+            'short_description' => wp_strip_all_tags($product->get_short_description()),
+            'stock_status' => $product->is_in_stock() ? __('In stock', 'wp-ai-search') : __('Out of stock', 'wp-ai-search'),
+            'is_in_stock' => $product->is_in_stock(),
+            'average_rating' => (float) $product->get_average_rating(),
+            'review_count' => (int) $product->get_review_count(),
+            'button_text' => $product->add_to_cart_text(),
+        );
+        $product_context = array_filter(array(
+            $result['product']['price_text'] ? sprintf(__('Price: %s', 'wp-ai-search'), $result['product']['price_text']) : '',
+            $result['product']['sku'] ? sprintf(__('SKU: %s', 'wp-ai-search'), $result['product']['sku']) : '',
+            sprintf(__('Stock: %s', 'wp-ai-search'), $result['product']['stock_status']),
+            $result['product']['short_description'] ? sprintf(__('Short description: %s', 'wp-ai-search'), $result['product']['short_description']) : '',
+            $result['product']['average_rating'] > 0 ? sprintf(__('Average rating: %s', 'wp-ai-search'), $result['product']['average_rating']) : '',
+            $result['product']['review_count'] > 0 ? sprintf(__('Review count: %d', 'wp-ai-search'), $result['product']['review_count']) : '',
+        ));
+
+        if (!empty($product_context)) {
+            $result['content'] = trim($result['content'] . "\n\n" . implode("\n", $product_context));
+        }
+
+        return $result;
     }
 }

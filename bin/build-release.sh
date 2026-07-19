@@ -17,6 +17,15 @@ rsync -am \
   --exclude="bin" \
   ./ "${PACKAGE_DIR}/"
 
+mkdir -p "${PACKAGE_DIR}/build"
+rsync -am \
+  --include="index.js" \
+  --include="index.asset.php" \
+  --include="block/" \
+  --include="block/***" \
+  --exclude="*" \
+  "${BUILD_DIR}/" "${PACKAGE_DIR}/build/"
+
 (
   cd "${BUILD_DIR}"
   zip -qr "${ZIP_FILE}" "${PLUGIN_SLUG}"

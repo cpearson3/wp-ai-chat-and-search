@@ -16,3 +16,6 @@ composer.lock
 vendor
 *.log
 *.zip
+node_modules
+package.json
+package-lock.json

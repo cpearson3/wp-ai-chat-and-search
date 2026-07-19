@@ -34,14 +34,15 @@ class WP_AI_Search_Settings {
             'openai' => array(
                 'label' => __('OpenAI', 'wp-ai-search'),
                 'models' => array(
-                    'gpt-5.5' => __('GPT-5.5', 'wp-ai-search'),
-                    'gpt-5.4' => __('GPT-5.4', 'wp-ai-search'),
+                    'gpt-5.6-luna' => __('GPT-5.6 Luna', 'wp-ai-search'),
+                    'gpt-5.6-terra' => __('GPT-5.6 Terra', 'wp-ai-search'),
                     'gpt-5.4-mini' => __('GPT-5.4 Mini', 'wp-ai-search')
                 )
             ),
             'anthropic' => array(
                 'label' => __('Anthropic', 'wp-ai-search'),
                 'models' => array(
+                    'claude-sonnet-5' => __('Claude Sonnet 5', 'wp-ai-search'),
                     'claude-sonnet-4-6' => __('Claude Sonnet 4.6', 'wp-ai-search'),
                     'claude-haiku-4-5-20251001' => __('Claude Haiku 4.5', 'wp-ai-search')
                 )
@@ -362,7 +363,7 @@ class WP_AI_Search_Settings {
         add_settings_section(
             'wp_ai_search_plugin_api_section',
             __('API Settings', 'wp-ai-search'),
-            function() { echo '<p>' . __('Configure the WordPress AI API provider and models. Provider credentials are managed by WordPress AI connectors.', 'wp-ai-search') . '</p>'; },
+            function() { echo '<p>' . esc_html__('Configure the WordPress AI API provider and models. Provider credentials are managed by WordPress AI connectors.', 'wp-ai-search') . '</p>'; },
             'wp-ai-search-settings'
         );
 
@@ -370,7 +371,7 @@ class WP_AI_Search_Settings {
         add_settings_section(
             'wp_ai_search_plugin_general_section',
             __('General Settings', 'wp-ai-search'),
-            function() { echo '<p>' . __('General plugin settings.', 'wp-ai-search') . '</p>'; },
+            function() { echo '<p>' . esc_html__('General plugin settings.', 'wp-ai-search') . '</p>'; },
             'wp-ai-search-settings'
         );
 
@@ -378,7 +379,7 @@ class WP_AI_Search_Settings {
         add_settings_section(
             'wp_ai_search_plugin_search_section',
             __('Search Settings', 'wp-ai-search'),
-            function() { echo '<p>' . __('Configure search behavior.', 'wp-ai-search') . '</p>'; },
+            function() { echo '<p>' . esc_html__('Configure search behavior.', 'wp-ai-search') . '</p>'; },
             'wp-ai-search-settings'
         );
 
@@ -386,7 +387,7 @@ class WP_AI_Search_Settings {
         add_settings_section(
             'wp_ai_search_plugin_prompts_section',
             __('System Prompts', 'wp-ai-search'),
-            function() { echo '<p>' . __('Search uses built-in system prompt constants. You can adjust summary tone and branding below, and view all built-in prompts from this section.', 'wp-ai-search') . '</p>'; },
+            function() { echo '<p>' . esc_html__('Search uses built-in system prompt constants. You can adjust summary tone and branding below, and view all built-in prompts from this section.', 'wp-ai-search') . '</p>'; },
             'wp-ai-search-settings'
         );
         
@@ -433,21 +434,21 @@ class WP_AI_Search_Settings {
      * Settings section callback
      */
     public function settings_section_callback() {
-        echo '<p>' . __('Configure your API settings below.', 'wp-ai-search') . '</p>';
+        echo '<p>' . esc_html__('Configure your API settings below.', 'wp-ai-search') . '</p>';
     }
 
     /**
      * Prompts section callback
      */
     public function prompts_section_callback() {
-        echo '<p>' . __('Search uses built-in system prompt constants. For summaries, only enter tone and branding guidance; the plugin provides the system prompt automatically. Use the links below to review the built-in prompts.', 'wp-ai-search') . '</p>';
+        echo '<p>' . esc_html__('Search uses built-in system prompt constants. For summaries, only enter tone and branding guidance; the plugin provides the system prompt automatically. Use the links below to review the built-in prompts.', 'wp-ai-search') . '</p>';
     }
 
     /**
      * Post types section callback
      */
     public function post_types_section_callback() {
-        echo '<p>' . __('Select the post types to include in the search query.', 'wp-ai-search') . '</p>';
+        echo '<p>' . esc_html__('Select the post types to include in the search query.', 'wp-ai-search') . '</p>';
     }
     
     /**
@@ -458,12 +459,12 @@ class WP_AI_Search_Settings {
         $parsed_url = parse_url($site_url);
         $current_domain = $parsed_url['host'];
         ?>
-        <p><?php _e('Control which domains are allowed to send requests to your REST API endpoints.', 'wp-ai-search'); ?></p>
+        <p><?php esc_html_e('Control which domains are allowed to send requests to your REST API endpoints.', 'wp-ai-search'); ?></p>
         <div class="notice notice-info inline" style="margin: 1rem 0;">
             <p>
-                <strong><?php _e('Note:', 'wp-ai-search'); ?></strong> 
+                <strong><?php esc_html_e('Note:', 'wp-ai-search'); ?></strong> 
                 <?php printf(
-                    __('Your WordPress domain (<code>%s</code>) is always allowed to access these endpoints, regardless of the settings below.', 'wp-ai-search'),
+                    wp_kses_post(__('Your WordPress domain (<code>%s</code>) is always allowed to access these endpoints, regardless of the settings below.', 'wp-ai-search')),
                     esc_html($current_domain)
                 ); ?>
             </p>
@@ -595,7 +596,27 @@ class WP_AI_Search_Settings {
             
             default:
                 if (strpos($field['description'], '<div class="password-field">') !== false) {
-                    echo $field['description'];
+                    echo wp_kses(
+                        $field['description'],
+                        array(
+                            'div' => array(
+                                'class' => true,
+                            ),
+                            'input' => array(
+                                'type' => true,
+                                'class' => true,
+                                'name' => true,
+                                'value' => true,
+                            ),
+                            'button' => array(
+                                'type' => true,
+                                'class' => true,
+                            ),
+                            'span' => array(
+                                'class' => true,
+                            ),
+                        )
+                    );
                 } else {
                     printf(
                         '<input type="text" class="regular-text" id="wp_ai_search_plugin_%s" name="wp_ai_search_plugin_%s" value="%s" />',
@@ -631,41 +652,41 @@ class WP_AI_Search_Settings {
         ?>
         <div class="wp-ai-search-api-endpoints-display">
             <div class="wp-ai-search-endpoint-section">
-                <h4 style="margin-top: 0;"><?php _e('Search Endpoint', 'wp-ai-search'); ?></h4>
+                <h4 style="margin-top: 0;"><?php esc_html_e('Search Endpoint', 'wp-ai-search'); ?></h4>
                 <div class="wp-ai-search-endpoint-url">
                     <code><?php echo esc_html($search_endpoint); ?></code>
                     <button type="button" class="button button-small copy-endpoint" data-endpoint="<?php echo esc_attr($search_endpoint); ?>">
-                        <?php _e('Copy', 'wp-ai-search'); ?>
+                        <?php esc_html_e('Copy', 'wp-ai-search'); ?>
                     </button>
                 </div>
                 <p class="description">
-                    <?php _e('POST request to search your site and get AI-generated summaries.', 'wp-ai-search'); ?>
+                    <?php esc_html_e('POST request to search your site and get AI-generated summaries.', 'wp-ai-search'); ?>
                 </p>
             </div>
             
             <div class="wp-ai-search-endpoint-section">
-                <h4><?php _e('Search Stream Endpoint (SSE)', 'wp-ai-search'); ?></h4>
+                <h4><?php esc_html_e('Search Stream Endpoint (SSE)', 'wp-ai-search'); ?></h4>
                 <div class="wp-ai-search-endpoint-url">
                     <code><?php echo esc_html($stream_endpoint); ?></code>
                     <button type="button" class="button button-small copy-endpoint" data-endpoint="<?php echo esc_attr($stream_endpoint); ?>">
-                        <?php _e('Copy', 'wp-ai-search'); ?>
+                        <?php esc_html_e('Copy', 'wp-ai-search'); ?>
                     </button>
                 </div>
                 <p class="description">
-                    <?php _e('GET request with Server-Sent Events for real-time progress updates during search.', 'wp-ai-search'); ?>
+                    <?php esc_html_e('GET request with Server-Sent Events for real-time progress updates during search.', 'wp-ai-search'); ?>
                 </p>
             </div>
             
             <div class="wp-ai-search-endpoint-section">
-                <h4><?php _e('Ask Endpoint', 'wp-ai-search'); ?></h4>
+                <h4><?php esc_html_e('Ask Endpoint', 'wp-ai-search'); ?></h4>
                 <div class="wp-ai-search-endpoint-url">
                     <code><?php echo esc_html($ask_endpoint); ?></code>
                     <button type="button" class="button button-small copy-endpoint" data-endpoint="<?php echo esc_attr($ask_endpoint); ?>">
-                        <?php _e('Copy', 'wp-ai-search'); ?>
+                        <?php esc_html_e('Copy', 'wp-ai-search'); ?>
                     </button>
                 </div>
                 <p class="description">
-                    <?php _e('POST request to get direct answers to questions based on your site content.', 'wp-ai-search'); ?>
+                    <?php esc_html_e('POST request to get direct answers to questions based on your site content.', 'wp-ai-search'); ?>
                 </p>
             </div>
         </div>
@@ -676,13 +697,13 @@ class WP_AI_Search_Settings {
         ?>
         <div class="wp-ai-search-system-prompt-links">
             <button type="button" class="button button-secondary wp-ai-search-view-system-prompt" data-wp-ai-search-modal-target="wp-ai-search-extract-system-prompt-modal">
-                <?php _e('View Extraction Prompt', 'wp-ai-search'); ?>
+                <?php esc_html_e('View Extraction Prompt', 'wp-ai-search'); ?>
             </button>
             <button type="button" class="button button-secondary wp-ai-search-view-system-prompt" data-wp-ai-search-modal-target="wp-ai-search-summary-system-prompt-modal">
-                <?php _e('View Search Summary System Prompt', 'wp-ai-search'); ?>
+                <?php esc_html_e('View Search Summary System Prompt', 'wp-ai-search'); ?>
             </button>
             <button type="button" class="button button-secondary wp-ai-search-view-system-prompt" data-wp-ai-search-modal-target="wp-ai-search-answer-system-prompt-modal">
-                <?php _e('View Answer Prompt', 'wp-ai-search'); ?>
+                <?php esc_html_e('View Answer Prompt', 'wp-ai-search'); ?>
             </button>
         </div>
         <?php

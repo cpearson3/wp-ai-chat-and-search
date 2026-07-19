@@ -83,6 +83,7 @@ function makeMessage( role, content, extras = {} ) {
 		content,
 		query: extras.query || '',
 		sources: extras.sources || [],
+		products: extras.products || [],
 		status: extras.status || 'complete',
 		phase: extras.phase || '',
 		createdAt: extras.createdAt || new Date().toISOString(),
@@ -94,9 +95,35 @@ function normalizeServerMessage( message ) {
 		id: message.id,
 		query: message.query,
 		sources: message.sources,
+		products: message.products,
 		status: message.status,
 		createdAt: message.created_at,
 	} );
+}
+
+function restoreCachedMarkdown( message, cachedById ) {
+	const cached = cachedById.get( String( message.id ) );
+	if (
+		! cached?.content ||
+		cached.role !== message.role ||
+		collapseMarkdownText( cached.content ) !== message.content
+	) {
+		return message;
+	}
+
+	return {
+		...message,
+		content: cached.content,
+		sources: message.sources?.length ? message.sources : cached.sources,
+		products: message.products?.length ? message.products : cached.products,
+	};
+}
+
+function collapseMarkdownText( text ) {
+	return String( text || '' )
+		.replace( /<[^>]*>/g, '' )
+		.replace( /\s+/g, ' ' )
+		.trim();
 }
 
 function ChatApp( { root } ) {
@@ -125,11 +152,12 @@ function ChatApp( { root } ) {
 	useEffect( () => {
 		const cached = loadCache();
 		if ( cached.conversationId ) {
+			const cachedMessages = Array.isArray( cached.messages )
+				? cached.messages
+				: [];
 			setConversationId( cached.conversationId );
-			setMessages(
-				Array.isArray( cached.messages ) ? cached.messages : []
-			);
-			hydrateConversation( cached.conversationId );
+			setMessages( cachedMessages );
+			hydrateConversation( cached.conversationId, cachedMessages );
 		}
 
 		const openHandler = ( event ) => {
@@ -194,15 +222,24 @@ function ChatApp( { root } ) {
 		return id;
 	}
 
-	async function hydrateConversation( id ) {
+	async function hydrateConversation( id, cachedMessages = [] ) {
 		try {
+			const cachedById = new Map(
+				cachedMessages
+					.filter( ( message ) => message?.id )
+					.map( ( message ) => [ String( message.id ), message ] )
+			);
 			const conversation = await apiFetch(
 				`${ config.conversations_url }/${ id }`
 			);
 			const serverMessages = ( conversation.messages || [] ).map(
 				normalizeServerMessage
 			);
-			setMessages( serverMessages );
+			setMessages(
+				serverMessages.map( ( message ) =>
+					restoreCachedMarkdown( message, cachedById )
+				)
+			);
 		} catch ( requestError ) {
 			// Keep local cache if the visitor token changed or the server history is unavailable.
 		}
@@ -391,19 +428,31 @@ function ChatApp( { root } ) {
 
 	function completeAssistantMessage( pendingId, response ) {
 		const content = response?.summary || response?.answer || '';
+		const responseResults = Array.isArray( response?.results )
+			? response.results
+			: [];
+		const responseProducts = getProductsFromResults( responseResults );
 		const serverMessage = response?.message
 			? normalizeServerMessage( response.message )
 			: makeMessage( 'assistant', content, {
 					query: response?.query,
-					sources: response?.results || [],
+					sources: responseResults,
+					products: responseProducts,
 			  } );
+		const messageSources = Array.isArray( serverMessage.sources )
+			? serverMessage.sources
+			: [];
+		const displaySources = responseResults.length
+			? responseResults
+			: messageSources;
 
 		replaceMessage( pendingId, {
 			...serverMessage,
 			content: content || serverMessage.content,
-			sources: serverMessage.sources?.length
-				? serverMessage.sources
-				: response?.results || [],
+			sources: displaySources,
+			products: serverMessage.products?.length
+				? serverMessage.products
+				: getProductsFromResults( displaySources ),
 			status: 'complete',
 		} );
 	}
@@ -518,6 +567,10 @@ function EmptyState( { commonQuestions, onQuestion } ) {
 
 function Message( { message } ) {
 	const isAssistant = message.role === 'assistant';
+	const sources = getCitationSources( message.sources );
+	const products = message.products?.length
+		? message.products
+		: getProductsFromResults( message.sources );
 	return (
 		<article
 			className={ `wp-ai-search-message wp-ai-search-message--${ message.role } wp-ai-search-message--${ message.status }` }
@@ -534,11 +587,83 @@ function Message( { message } ) {
 				) : (
 					<Markdown content={ message.content } />
 				) }
-				{ isAssistant && message.sources?.length > 0 && (
-					<Sources sources={ message.sources } />
+				{ isAssistant && products.length > 0 && (
+					<ProductCards products={ products } />
+				) }
+				{ isAssistant && sources.length > 0 && (
+					<Sources sources={ sources } />
 				) }
 			</div>
 		</article>
+	);
+}
+
+function getCitationSources( sources = [] ) {
+	return sources.filter( ( source ) => source?.permalink || source?.url );
+}
+
+function getProductsFromResults( results = [] ) {
+	return results
+		.filter( ( result ) => result?.type === 'product' )
+		.map( ( result ) => ( {
+			title: result.title || 'Untitled product',
+			url: result.permalink || result.url || '#',
+			content: result.content || '',
+			...( result.product || {} ),
+		} ) );
+}
+
+function ProductCards( { products } ) {
+	return (
+		<div className="wp-ai-search-products-row" aria-label="Products">
+			{ products.map( ( product, index ) => (
+				<a
+					className="wp-ai-search-product-card"
+					href={ product.url || '#' }
+					key={ `${ product.url || product.title }-${ index }` }
+				>
+					<span className="wp-ai-search-product-media">
+						{ product.image_url ? (
+							<img src={ product.image_url } alt="" />
+						) : (
+							<span className="wp-ai-search-product-placeholder">
+								{ product.title.slice( 0, 1 ) }
+							</span>
+						) }
+					</span>
+					<span className="wp-ai-search-product-details">
+						<strong>{ product.title }</strong>
+						{ product.price_text && (
+							<span className="wp-ai-search-product-price">
+								{ product.price_text }
+							</span>
+						) }
+						{ product.sku && (
+							<span className="wp-ai-search-product-meta">
+								SKU { product.sku }
+							</span>
+						) }
+						{ product.average_rating > 0 && (
+							<span className="wp-ai-search-product-meta">
+								{ product.average_rating } stars
+								{ product.review_count > 0
+									? ` (${ product.review_count })`
+									: '' }
+							</span>
+						) }
+						<span
+							className={
+								product.is_in_stock
+									? 'wp-ai-search-product-stock'
+									: 'wp-ai-search-product-stock wp-ai-search-product-stock--out'
+							}
+						>
+							{ product.stock_status || 'View product' }
+						</span>
+					</span>
+				</a>
+			) ) }
+		</div>
 	);
 }
 

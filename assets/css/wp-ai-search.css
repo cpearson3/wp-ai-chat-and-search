@@ -410,6 +410,103 @@
     opacity: 0.42;
 }
 
+.wp-ai-search-products-row {
+    display: grid;
+    grid-auto-columns: minmax(180px, 220px);
+    grid-auto-flow: column;
+    gap: var(--tw-search-spacing-md);
+    margin-top: var(--tw-search-spacing-lg);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding-bottom: var(--tw-search-spacing-sm);
+}
+
+.wp-ai-search-product-card {
+    display: grid;
+    grid-template-rows: 130px minmax(112px, auto);
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--tw-search-color-gray-lighter);
+    border-radius: var(--tw-search-radius-medium);
+    background: #fffdfa;
+    color: var(--tw-search-text-primary);
+    text-decoration: none;
+}
+
+.wp-ai-search-product-card:hover {
+    border-color: var(--tw-search-color-primary-border);
+    box-shadow: 0 10px 24px rgba(39, 39, 37, 0.08);
+    color: var(--tw-search-text-primary);
+}
+
+.wp-ai-search-product-media {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--tw-search-color-primary-light);
+}
+
+.wp-ai-search-product-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wp-ai-search-product-placeholder {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--tw-search-radius-circle);
+    background: var(--tw-search-color-white);
+    color: var(--tw-search-text-secondary);
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.wp-ai-search-product-details {
+    display: grid;
+    align-content: start;
+    gap: var(--tw-search-spacing-xs);
+    padding: var(--tw-search-spacing-md);
+}
+
+.wp-ai-search-product-details strong {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--tw-search-text-primary);
+    font-size: var(--tw-search-font-size-sm);
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.wp-ai-search-product-price {
+    color: var(--tw-search-text-primary);
+    font-size: var(--tw-search-font-size-sm);
+    font-weight: 750;
+    line-height: 1.25;
+}
+
+.wp-ai-search-product-stock {
+    color: var(--tw-search-text-secondary);
+    font-size: var(--tw-search-font-size-xs);
+    line-height: 1.25;
+}
+
+.wp-ai-search-product-meta {
+    overflow: hidden;
+    color: var(--tw-search-text-tertiary);
+    font-size: var(--tw-search-font-size-xs);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wp-ai-search-product-stock--out {
+    color: var(--tw-search-alert-error-text);
+}
+
 .wp-ai-search-sources-wrapper {
     margin-top: var(--tw-search-spacing-lg);
     border-top: 1px solid var(--tw-search-color-gray-lighter);
