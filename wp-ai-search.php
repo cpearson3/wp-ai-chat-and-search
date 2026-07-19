@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name: AI Chat and Search for WordPress
- * Plugin URI: https://treyworks.com/search-plugin/
+ * Plugin URI: https://github.com/cpearson3/wp-ai-chat-and-search
  * Description: AI chat and search for WordPress with conversational answers grounded in site content.
  * Version: 1.0.0
  * Requires at least: 7.0
  * Requires PHP: 8.3
- * Author: Treyworks LLC
- * Author URI: https://treyworks.com
+ * Author: Clarence Pearson
+ * Author URI: https://clarencepearson.com
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wp-ai-search
