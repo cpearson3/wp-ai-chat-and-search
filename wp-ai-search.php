@@ -3,7 +3,7 @@
  * Plugin Name: AI Chat and Search for WordPress
  * Plugin URI: https://github.com/cpearson3/wp-ai-chat-and-search
  * Description: AI chat and search for WordPress with conversational answers grounded in site content.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Author: Clarence Pearson

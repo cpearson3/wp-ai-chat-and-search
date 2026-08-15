@@ -22,6 +22,7 @@ The plugin is designed for sites that want a conversational search experience wh
 * Server-stored conversations with user and assistant message history.
 * AI-powered summaries for WordPress search results.
 * React-powered modal and embedded chat surfaces.
+* Inline AI Overview shortcode for native WordPress search-result pages.
 * Dynamic AI Chat and Search block as an alternative to the shortcode.
 * Question-and-answer shortcode for content-aware answers.
 * WordPress AI Client support through configured connectors.
@@ -108,9 +109,47 @@ Use this shortcode:
 
 `[wp_ai_search]`
 
+= How do I add an inline AI Overview to a search page? =
+
+Place this shortcode above the standard WordPress search-results loop:
+
+`[wp_ai_overview]`
+
+It uses the current `?s=` search query and renders nothing when that query is empty. For custom search templates, provide the query directly:
+
+`[wp_ai_overview query="pricing" taxonomy_id="12" show_followups="true"]`
+
+Supported attributes:
+
+* `query` — Optional search query; defaults to the current WordPress search query.
+* `title` — Heading text; defaults to `AI Overview`.
+* `taxonomy_id` or `knowledge_tag_id` — Optional knowledge-tag term ID that limits the AI search context.
+* `show_followups` — Show or hide the inline follow-up search field; defaults to `true`.
+
+The overview is intentionally inline and does not open or depend on the chat modal. Theme developers can customize it through the `.wp-ai-search-overview` BEM classes and these CSS variables: `--wp-ai-overview-accent`, `--wp-ai-overview-accent-soft`, `--wp-ai-overview-border`, `--wp-ai-overview-text`, `--wp-ai-overview-muted`, `--wp-ai-overview-surface`, and `--wp-ai-overview-radius`.
+
 = Is there a block? =
 
 Yes. Insert the AI Chat and Search block in the block editor. It supports a modal launcher mode and an embedded chat mode.
+
+= Can I trigger the chat from my own button or link? =
+
+Yes. Add the `wp-ai-search-trigger-modal` class to any clickable element (button, link, or other element) to turn it into a chat launcher. When clicked, the plugin opens the chat modal and dispatches a `wp-ai-search:open` event on `window`.
+
+Supported data attributes:
+
+* `data-search` — Optional. Pre-fills the chat with a query and submits it automatically.
+* `data-taxonomy-id` — Optional. Limits the search context to posts tagged with the given taxonomy term ID.
+
+Example:
+
+`<button type="button" class="wp-ai-search-trigger-modal" data-search="pricing" data-taxonomy-id="12">Ask about pricing</button>`
+
+For more control, developers can dispatch the `wp-ai-search:open` custom event directly from JavaScript:
+
+`window.dispatchEvent( new CustomEvent( 'wp-ai-search:open', { detail: { query: 'pricing', taxonomyId: 12 } } ) );`
+
+The `detail` object accepts `query` (string) and `taxonomyId` (positive integer). Both are optional.
 
 = How do I display the question form? =
 

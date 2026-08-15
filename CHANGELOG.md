@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Added support for Gemini 3.7 Flash model
+- Added the `[wp_ai_overview]` shortcode for inline, source-backed AI summaries on search-result pages.
+
 ## 1.0.0
 
 Initial WordPress.org release.

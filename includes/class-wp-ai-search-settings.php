@@ -26,9 +26,9 @@ class WP_AI_Search_Settings {
             'google' => array(
                 'label' => __('Google Gemini', 'wp-ai-search'),
                 'models' => array(
+                    'gemini-3.7-flash' => __('Gemini 3.7 Flash', 'wp-ai-search'),
                     'gemini-3.5-flash' => __('Gemini 3.5 Flash', 'wp-ai-search'),
-                    'gemini-3.1-flash-lite-preview' => __('Gemini 3.1 Flash Lite Preview', 'wp-ai-search'),
-                    'gemini-3-flash-preview' => __('Gemini 3 Flash Preview', 'wp-ai-search')
+                    'gemini-3.1-flash-lite-preview' => __('Gemini 3.1 Flash Lite Preview', 'wp-ai-search')
                 )
             ),
             'openai' => array(
@@ -183,7 +183,7 @@ class WP_AI_Search_Settings {
                 'type' => 'text',
                 'description' => __('The placeholder text for the search input field.', 'wp-ai-search'),
                 'sanitize_callback' => 'sanitize_text_field',
-                'default' => __('Refine your search...', 'wp-ai-search')
+                'default' => __('Ask anything about this site...', 'wp-ai-search')
             ),
             'common_questions' => array(
                 'label' => __('Common Questions', 'wp-ai-search'),

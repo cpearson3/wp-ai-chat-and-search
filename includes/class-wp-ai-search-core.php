@@ -10,6 +10,7 @@ class WP_AI_Search_Core {
         add_action('init', array($this, 'init'));
         add_shortcode('wp_ai_search', array($this, 'render_search_form'));
         add_shortcode('wp_ai_search_answer', array($this, 'render_question_form')); 
+        add_shortcode('wp_ai_overview', array($this, 'render_ai_overview'));
         add_action('wp_footer', array($this, 'render_modal'));
     }
 
@@ -101,6 +102,47 @@ class WP_AI_Search_Core {
         ob_start();
         // Pass the post_ids to the template
         include PLUGIN_DIR . 'templates/question-form.php';
+        return ob_get_clean();
+    }
+
+    /**
+     * Renders an inline AI summary for the current WordPress search query.
+     *
+     * Developers can provide a query directly when their search page does not
+     * use WordPress's standard ?s= query variable.
+     *
+     * @param array $atts Shortcode attributes.
+     * @return string
+     */
+    public function render_ai_overview($atts = []) {
+        $atts = shortcode_atts(
+            array(
+                'query' => '',
+                'title' => __('AI Overview', 'wp-ai-search'),
+                'taxonomy_id' => 0,
+                'knowledge_tag_id' => 0,
+                'show_followups' => 'true',
+            ),
+            $atts,
+            'wp_ai_overview'
+        );
+
+        $query = sanitize_text_field($atts['query']);
+        if ($query === '') {
+            $query = sanitize_text_field(get_search_query(false));
+        }
+
+        if ($query === '') {
+            return '';
+        }
+
+        $overview_title = sanitize_text_field($atts['title']);
+        $taxonomy_id = $this->normalize_taxonomy_shortcode_id($atts);
+        $show_followups = filter_var($atts['show_followups'], FILTER_VALIDATE_BOOLEAN);
+        $overview_id = wp_unique_id('wp-ai-search-overview-');
+
+        ob_start();
+        include PLUGIN_DIR . 'templates/ai-overview.php';
         return ob_get_clean();
     }
 

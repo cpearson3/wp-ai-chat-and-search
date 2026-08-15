@@ -879,6 +879,290 @@ function sanitizeHtml( html ) {
 	return template.innerHTML;
 }
 
+function AIOverview( { root } ) {
+	const initialQuery = String( root.dataset.query || '' ).trim();
+	const title = root.dataset.title || 'AI Overview';
+	const taxonomyId = parsePositiveInt( root.dataset.taxonomyId );
+	const showFollowups = root.dataset.showFollowups !== '0';
+	const [ query, setQuery ] = useState( initialQuery );
+	const [ summary, setSummary ] = useState( '' );
+	const [ sources, setSources ] = useState( [] );
+	const [ phase, setPhase ] = useState( '' );
+	const [ error, setError ] = useState( '' );
+	const [ isLoading, setIsLoading ] = useState( Boolean( initialQuery ) );
+	const [ isExpanded, setIsExpanded ] = useState( false );
+	const [ followup, setFollowup ] = useState( '' );
+	const loadOverviewRef = useRef( null );
+
+	useEffect( () => {
+		if ( initialQuery ) {
+			loadOverviewRef.current?.( initialQuery );
+		}
+	}, [ initialQuery ] );
+
+	async function loadOverview( nextQuery ) {
+		const normalizedQuery = String( nextQuery || '' ).trim();
+		if ( ! normalizedQuery ) {
+			return;
+		}
+
+		setQuery( normalizedQuery );
+		setSummary( '' );
+		setSources( [] );
+		setError( '' );
+		setPhase( 'Searching this site…' );
+		setIsLoading( true );
+		setIsExpanded( false );
+
+		try {
+			const response = await requestOverview(
+				normalizedQuery,
+				taxonomyId,
+				setPhase
+			);
+			setSummary( response?.summary || response?.answer || '' );
+			setSources(
+				Array.isArray( response?.results ) ? response.results : []
+			);
+		} catch ( requestError ) {
+			setError(
+				requestError.message ||
+					'We could not generate an overview right now.'
+			);
+		} finally {
+			setPhase( '' );
+			setIsLoading( false );
+		}
+	}
+
+	loadOverviewRef.current = loadOverview;
+
+	function submitFollowup( event ) {
+		event.preventDefault();
+		const nextQuery = followup.trim();
+		if ( ! nextQuery || isLoading ) {
+			return;
+		}
+		setFollowup( '' );
+		loadOverview( nextQuery );
+	}
+
+	const displaySources = getCitationSources( sources ).slice( 0, 3 );
+	const canExpand = summary.length > 700;
+
+	return (
+		<div className="wp-ai-search-overview__inner">
+			<header className="wp-ai-search-overview__header">
+				<span
+					className="wp-ai-search-overview__sparkle"
+					aria-hidden="true"
+				>
+					✦
+				</span>
+				<h2 className="wp-ai-search-overview__title">{ title }</h2>
+			</header>
+
+			{ isLoading && (
+				<div
+					className="wp-ai-search-overview__status"
+					role="status"
+					aria-live="polite"
+				>
+					<span
+						className="wp-ai-search-overview__status-dot"
+						aria-hidden="true"
+					></span>
+					{ phase || 'Creating an overview…' }
+				</div>
+			) }
+
+			{ ! isLoading && ! error && summary && (
+				<>
+					<div
+						className={ `wp-ai-search-overview__answer${
+							canExpand && ! isExpanded
+								? ' wp-ai-search-overview__answer--collapsed'
+								: ''
+						}` }
+					>
+						<Markdown content={ summary } />
+					</div>
+					{ canExpand && (
+						<button
+							type="button"
+							className="wp-ai-search-overview__more"
+							onClick={ () =>
+								setIsExpanded( ( value ) => ! value )
+							}
+							aria-expanded={ isExpanded }
+						>
+							{ isExpanded ? 'Show less' : 'Show more' }
+						</button>
+					) }
+				</>
+			) }
+
+			{ ! isLoading && ! error && ! summary && (
+				<p className="wp-ai-search-overview__empty">
+					No overview could be generated for “{ query }”.
+				</p>
+			) }
+
+			{ error && (
+				<p className="wp-ai-search-overview__error" role="alert">
+					{ error }
+				</p>
+			) }
+
+			{ displaySources.length > 0 && (
+				<div
+					className="wp-ai-search-overview__sources"
+					aria-label="Sources"
+				>
+					<span className="wp-ai-search-overview__sources-label">
+						Sources
+					</span>
+					<div className="wp-ai-search-overview__source-list">
+						{ displaySources.map( ( source, index ) => (
+							<a
+								className="wp-ai-search-overview__source"
+								href={ source.permalink || source.url }
+								target="_blank"
+								rel="noreferrer"
+								key={ `${
+									source.permalink || source.url
+								}-${ index }` }
+							>
+								<span className="wp-ai-search-overview__source-number">
+									{ index + 1 }
+								</span>
+								<span>{ source.title || 'View source' }</span>
+							</a>
+						) ) }
+					</div>
+				</div>
+			) }
+
+			{ showFollowups && ! isLoading && (
+				<form
+					className="wp-ai-search-overview__followup"
+					onSubmit={ submitFollowup }
+				>
+					<label
+						className="screen-reader-text"
+						htmlFor={ `${ root.id }-followup` }
+					>
+						Ask a follow-up question
+					</label>
+					<input
+						id={ `${ root.id }-followup` }
+						type="search"
+						value={ followup }
+						onChange={ ( event ) =>
+							setFollowup( event.target.value )
+						}
+						placeholder="Ask a follow-up question"
+					/>
+					<button type="submit" disabled={ ! followup.trim() }>
+						Ask
+					</button>
+				</form>
+			) }
+		</div>
+	);
+}
+
+async function requestOverview( query, taxonomyId, setPhase ) {
+	if ( typeof window.EventSource === 'undefined' ) {
+		return apiFetch( config.rest_url, {
+			method: 'POST',
+			body: JSON.stringify( {
+				search_query: query,
+				taxonomy_id: taxonomyId,
+			} ),
+		} );
+	}
+
+	const tokenResponse = await apiFetch( config.stream_token_url, {
+		method: 'POST',
+		body: JSON.stringify( {
+			search_query: query,
+			taxonomy_id: taxonomyId,
+		} ),
+	} );
+
+	if ( ! tokenResponse?.stream_token ) {
+		return apiFetch( config.rest_url, {
+			method: 'POST',
+			body: JSON.stringify( {
+				search_query: query,
+				taxonomy_id: taxonomyId,
+			} ),
+		} );
+	}
+
+	return new Promise( ( resolve, reject ) => {
+		const streamUrl = `${
+			config.stream_url
+		}?stream_token=${ encodeURIComponent( tokenResponse.stream_token ) }`;
+		const eventSource = new window.EventSource( streamUrl );
+		let completed = false;
+
+		eventSource.onmessage = ( event ) => {
+			try {
+				const payload = JSON.parse( event.data );
+				if ( payload.phase === 'complete' ) {
+					completed = true;
+					eventSource.close();
+					resolve( payload.data || {} );
+					return;
+				}
+				if ( payload.phase === 'error' ) {
+					eventSource.close();
+					reject( new Error( payload.message || 'Request failed.' ) );
+					return;
+				}
+				setPhase( payload.message || 'Creating an overview…' );
+			} catch ( parseError ) {
+				eventSource.close();
+				reject( parseError );
+			}
+		};
+
+		eventSource.onerror = () => {
+			eventSource.close();
+			if ( ! completed ) {
+				apiFetch( config.rest_url, {
+					method: 'POST',
+					body: JSON.stringify( {
+						search_query: query,
+						taxonomy_id: taxonomyId,
+					} ),
+				} )
+					.then( resolve )
+					.catch( reject );
+			}
+		};
+	} );
+}
+
+function mountOverviewRoots() {
+	document
+		.querySelectorAll( '[data-wp-ai-search-overview]' )
+		.forEach( ( root ) => {
+			if ( root.dataset.wpAiSearchMounted ) {
+				return;
+			}
+			root.dataset.wpAiSearchMounted = '1';
+			const reactRoot = createRoot ? createRoot( root ) : null;
+			if ( reactRoot ) {
+				reactRoot.render( <AIOverview root={ root } /> );
+			} else {
+				render( <AIOverview root={ root } />, root );
+			}
+		} );
+}
+
 function mountChatRoots() {
 	document
 		.querySelectorAll( '[data-wp-ai-search-chat]' )
@@ -1115,6 +1399,7 @@ function registerEditorBlock() {
 
 document.addEventListener( 'DOMContentLoaded', () => {
 	mountChatRoots();
+	mountOverviewRoots();
 	bindLaunchers();
 } );
 
