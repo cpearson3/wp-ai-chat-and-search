@@ -4,6 +4,7 @@
 
 - Added support for Gemini 3.7 Flash model
 - Added the `[wp_ai_overview]` shortcode for inline, source-backed AI summaries on search-result pages.
+- Changed the Replace WordPress Search setting to place an inline AI Overview above standard search results instead of opening the chat modal.
 
 ## 1.0.0
 

@@ -6,12 +6,16 @@ if (!defined('ABSPATH')) {
 class WP_AI_Search_Core {
     const KNOWLEDGE_TAG_TAXONOMY = 'wp_ai_search_knowledge_tag';
 
+    /** @var bool Prevents duplicate automatic overviews in themes with nested loops. */
+    private $search_overview_rendered = false;
+
     public function __construct() {
         add_action('init', array($this, 'init'));
         add_shortcode('wp_ai_search', array($this, 'render_search_form'));
         add_shortcode('wp_ai_search_answer', array($this, 'render_question_form')); 
         add_shortcode('wp_ai_overview', array($this, 'render_ai_overview'));
         add_action('wp_footer', array($this, 'render_modal'));
+        add_action('loop_start', array($this, 'render_search_results_overview'));
     }
 
     public function init() {
@@ -146,6 +150,34 @@ class WP_AI_Search_Core {
         return ob_get_clean();
     }
 
+    /**
+     * Inserts the AI Overview before the first item in a native WordPress
+     * search-results loop when the replacement setting is enabled.
+     *
+     * @param WP_Query $query The loop query.
+     * @return void
+     */
+    public function render_search_results_overview($query) {
+        if (
+            $this->search_overview_rendered ||
+            is_admin() ||
+            !is_search() ||
+            !($query instanceof WP_Query) ||
+            !$query->is_main_query() ||
+            !get_option('wp_ai_search_plugin_replace_wp_search', false)
+        ) {
+            return;
+        }
+
+        $overview = $this->render_ai_overview();
+        if ($overview === '') {
+            return;
+        }
+
+        $this->search_overview_rendered = true;
+        echo $overview; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shortcode output is escaped in its template.
+    }
+
     public function render_modal() {
         include PLUGIN_DIR . 'templates/modal.php';
     }
@@ -249,7 +281,6 @@ class WP_AI_Search_Core {
 
     private function get_frontend_config() {
         return [
-            'replaceWpSearch' => (bool) get_option('wp_ai_search_plugin_replace_wp_search', false),
             'nonce' => wp_create_nonce('wp_rest'),
             'rest_url' => esc_url_raw(rest_url('wp-ai-search/v1/search')),
             'stream_token_url' => esc_url_raw(rest_url('wp-ai-search/v1/search-stream-token')),

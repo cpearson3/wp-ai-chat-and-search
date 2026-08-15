@@ -194,9 +194,9 @@ class WP_AI_Search_Settings {
                 'default' => ''
             ),
             'replace_wp_search' => array(
-                'label' => __('Replace WordPress Search', 'wp-ai-search'),
+                'label' => __('Replace WordPress Search with AI Overview', 'wp-ai-search'),
                 'type' => 'checkbox',
-                'description' => __('Use AI Chat and Search for WordPress as the primary WordPress search interface. When enabled, the default WordPress search will open the AI-powered chat modal.', 'wp-ai-search'),
+                'description' => __('Show an inline AI Overview above the first result on standard WordPress search pages. The normal search results remain available below it.', 'wp-ai-search'),
                 'sanitize_callback' => 'rest_sanitize_boolean',
                 'default' => false
             ),

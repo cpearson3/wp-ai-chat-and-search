@@ -1285,21 +1285,6 @@ function bindLaunchers() {
 				form.style.display = '';
 			} );
 	} );
-
-	if ( config.replaceWpSearch ) {
-		const searchParam = new URLSearchParams( window.location.search ).get(
-			's'
-		);
-		if ( searchParam ) {
-			window.setTimeout( () => {
-				window.dispatchEvent(
-					new CustomEvent( 'wp-ai-search:open', {
-						detail: { query: searchParam },
-					} )
-				);
-			}, 100 );
-		}
-	}
 }
 
 function registerEditorBlock() {
