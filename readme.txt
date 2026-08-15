@@ -117,18 +117,17 @@ Place this shortcode above the standard WordPress search-results loop:
 
 It uses the current `?s=` search query and renders nothing when that query is empty. For custom search templates, provide the query directly:
 
-`[wp_ai_overview query="pricing" taxonomy_id="12" show_followups="true"]`
+`[wp_ai_overview query="pricing" taxonomy_id="12"]`
 
 Supported attributes:
 
 * `query` — Optional search query; defaults to the current WordPress search query.
 * `title` — Heading text; defaults to `AI Overview`.
 * `taxonomy_id` or `knowledge_tag_id` — Optional knowledge-tag term ID that limits the AI search context.
-* `show_followups` — Show or hide the inline follow-up search field; defaults to `true`.
 
 The overview is intentionally inline and does not open or depend on the chat modal. Theme developers can customize it through the `.wp-ai-search-overview` BEM classes and these CSS variables: `--wp-ai-overview-accent`, `--wp-ai-overview-accent-soft`, `--wp-ai-overview-border`, `--wp-ai-overview-text`, `--wp-ai-overview-muted`, `--wp-ai-overview-surface`, and `--wp-ai-overview-radius`.
 
-When **Replace WordPress Search with AI Overview** is enabled in the plugin settings, the plugin inserts this same overview inside the inherited Query Loop on a standard block-theme search template. The site's regular results remain below the overview. Developers using a custom search template can continue to place `[wp_ai_overview]` explicitly for exact placement.
+When **Replace WordPress Search with AI Overview** is enabled in the plugin settings, the plugin inserts this same overview inside the first Query Loop on a standard block-theme search template. The site's regular results remain below the overview, and the chat modal is not loaded on those search pages. Developers using a custom search template can continue to place `[wp_ai_overview]` explicitly for exact placement.
 
 = Is there a block? =
 

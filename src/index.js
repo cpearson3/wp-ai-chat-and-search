@@ -31,7 +31,9 @@ function apiFetch( pathOrUrl, options = {} ) {
 			const data = text ? JSON.parse( text ) : null;
 
 			if ( ! response.ok ) {
-				throw new Error( data?.message || 'Request failed.' );
+				const error = new Error( data?.message || 'Request failed.' );
+				error.status = response.status;
+				throw error;
 			}
 
 			return data;
@@ -241,7 +243,12 @@ function ChatApp( { root } ) {
 				)
 			);
 		} catch ( requestError ) {
-			// Keep local cache if the visitor token changed or the server history is unavailable.
+			if ( requestError.status === 403 || requestError.status === 404 ) {
+				clearCache();
+				setConversationId( null );
+				setMessages( [] );
+			}
+			// Keep local cache for temporary network failures.
 		}
 	}
 
@@ -883,15 +890,12 @@ function AIOverview( { root } ) {
 	const initialQuery = String( root.dataset.query || '' ).trim();
 	const title = root.dataset.title || 'AI Overview';
 	const taxonomyId = parsePositiveInt( root.dataset.taxonomyId );
-	const showFollowups = root.dataset.showFollowups !== '0';
 	const [ query, setQuery ] = useState( initialQuery );
 	const [ summary, setSummary ] = useState( '' );
-	const [ sources, setSources ] = useState( [] );
 	const [ phase, setPhase ] = useState( '' );
 	const [ error, setError ] = useState( '' );
 	const [ isLoading, setIsLoading ] = useState( Boolean( initialQuery ) );
 	const [ isExpanded, setIsExpanded ] = useState( false );
-	const [ followup, setFollowup ] = useState( '' );
 	const loadOverviewRef = useRef( null );
 
 	useEffect( () => {
@@ -908,7 +912,6 @@ function AIOverview( { root } ) {
 
 		setQuery( normalizedQuery );
 		setSummary( '' );
-		setSources( [] );
 		setError( '' );
 		setPhase( 'Searching this site…' );
 		setIsLoading( true );
@@ -921,9 +924,6 @@ function AIOverview( { root } ) {
 				setPhase
 			);
 			setSummary( response?.summary || response?.answer || '' );
-			setSources(
-				Array.isArray( response?.results ) ? response.results : []
-			);
 		} catch ( requestError ) {
 			setError(
 				requestError.message ||
@@ -937,17 +937,6 @@ function AIOverview( { root } ) {
 
 	loadOverviewRef.current = loadOverview;
 
-	function submitFollowup( event ) {
-		event.preventDefault();
-		const nextQuery = followup.trim();
-		if ( ! nextQuery || isLoading ) {
-			return;
-		}
-		setFollowup( '' );
-		loadOverview( nextQuery );
-	}
-
-	const displaySources = getCitationSources( sources ).slice( 0, 3 );
 	const canExpand = summary.length > 700;
 
 	return (
@@ -1012,61 +1001,6 @@ function AIOverview( { root } ) {
 				<p className="wp-ai-search-overview__error" role="alert">
 					{ error }
 				</p>
-			) }
-
-			{ displaySources.length > 0 && (
-				<div
-					className="wp-ai-search-overview__sources"
-					aria-label="Sources"
-				>
-					<span className="wp-ai-search-overview__sources-label">
-						Sources
-					</span>
-					<div className="wp-ai-search-overview__source-list">
-						{ displaySources.map( ( source, index ) => (
-							<a
-								className="wp-ai-search-overview__source"
-								href={ source.permalink || source.url }
-								target="_blank"
-								rel="noreferrer"
-								key={ `${
-									source.permalink || source.url
-								}-${ index }` }
-							>
-								<span className="wp-ai-search-overview__source-number">
-									{ index + 1 }
-								</span>
-								<span>{ source.title || 'View source' }</span>
-							</a>
-						) ) }
-					</div>
-				</div>
-			) }
-
-			{ showFollowups && ! isLoading && (
-				<form
-					className="wp-ai-search-overview__followup"
-					onSubmit={ submitFollowup }
-				>
-					<label
-						className="screen-reader-text"
-						htmlFor={ `${ root.id }-followup` }
-					>
-						Ask a follow-up question
-					</label>
-					<input
-						id={ `${ root.id }-followup` }
-						type="search"
-						value={ followup }
-						onChange={ ( event ) =>
-							setFollowup( event.target.value )
-						}
-						placeholder="Ask a follow-up question"
-					/>
-					<button type="submit" disabled={ ! followup.trim() }>
-						Ask
-					</button>
-				</form>
 			) }
 		</div>
 	);

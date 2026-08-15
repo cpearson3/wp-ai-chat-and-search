@@ -125,7 +125,6 @@ class WP_AI_Search_Core {
                 'title' => __('AI Overview', 'wp-ai-search'),
                 'taxonomy_id' => 0,
                 'knowledge_tag_id' => 0,
-                'show_followups' => 'true',
             ),
             $atts,
             'wp_ai_overview'
@@ -142,7 +141,6 @@ class WP_AI_Search_Core {
 
         $overview_title = sanitize_text_field($atts['title']);
         $taxonomy_id = $this->normalize_taxonomy_shortcode_id($atts);
-        $show_followups = filter_var($atts['show_followups'], FILTER_VALIDATE_BOOLEAN);
         $overview_id = wp_unique_id('wp-ai-search-overview-');
 
         ob_start();
@@ -151,7 +149,7 @@ class WP_AI_Search_Core {
     }
 
     /**
-     * Inserts the AI Overview inside the inherited Query Loop on a block-theme
+     * Inserts the AI Overview inside the first Query Loop on a block-theme
      * search template when the replacement setting is enabled.
      *
      * @param string   $block_content Rendered Query Loop HTML.
@@ -164,7 +162,6 @@ class WP_AI_Search_Core {
             $this->search_overview_rendered ||
             is_admin() ||
             !is_search() ||
-            empty($block['attrs']['query']['inherit']) ||
             !get_option('wp_ai_search_plugin_replace_wp_search', false)
         ) {
             return $block_content;
@@ -175,20 +172,32 @@ class WP_AI_Search_Core {
             return $block_content;
         }
 
-        $this->search_overview_rendered = true;
+        $replacement_count = 0;
         $updated_content = preg_replace_callback(
-            '/^(<div\\b[^>]*\\bwp-block-query\\b[^>]*>)/',
+            '/(<div\\b[^>]*\\bwp-block-query\\b[^>]*>)/',
             static function($matches) use ($overview) {
                 return $matches[1] . $overview;
             },
             $block_content,
-            1
+            1,
+            $replacement_count
         );
+
+        if ($replacement_count > 0) {
+            $this->search_overview_rendered = true;
+        }
 
         return is_string($updated_content) ? $updated_content : $block_content;
     }
 
     public function render_modal() {
+        if (
+            is_search() &&
+            get_option('wp_ai_search_plugin_replace_wp_search', false)
+        ) {
+            return;
+        }
+
         include PLUGIN_DIR . 'templates/modal.php';
     }
 
