@@ -15,7 +15,7 @@ class WP_AI_Search_Core {
         add_shortcode('wp_ai_search_answer', array($this, 'render_question_form')); 
         add_shortcode('wp_ai_overview', array($this, 'render_ai_overview'));
         add_action('wp_footer', array($this, 'render_modal'));
-        add_action('loop_start', array($this, 'render_search_results_overview'));
+        add_filter('render_block_core/query', array($this, 'inject_search_results_overview'), 10, 3);
     }
 
     public function init() {
@@ -151,31 +151,41 @@ class WP_AI_Search_Core {
     }
 
     /**
-     * Inserts the AI Overview before the first item in a native WordPress
-     * search-results loop when the replacement setting is enabled.
+     * Inserts the AI Overview inside the inherited Query Loop on a block-theme
+     * search template when the replacement setting is enabled.
      *
-     * @param WP_Query $query The loop query.
-     * @return void
+     * @param string   $block_content Rendered Query Loop HTML.
+     * @param array    $block         Parsed Query Loop block data.
+     * @param WP_Block $instance      Block instance.
+     * @return string
      */
-    public function render_search_results_overview($query) {
+    public function inject_search_results_overview($block_content, $block, $instance) {
         if (
             $this->search_overview_rendered ||
             is_admin() ||
             !is_search() ||
-            !($query instanceof WP_Query) ||
-            !$query->is_main_query() ||
+            empty($block['attrs']['query']['inherit']) ||
             !get_option('wp_ai_search_plugin_replace_wp_search', false)
         ) {
-            return;
+            return $block_content;
         }
 
         $overview = $this->render_ai_overview();
         if ($overview === '') {
-            return;
+            return $block_content;
         }
 
         $this->search_overview_rendered = true;
-        echo $overview; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shortcode output is escaped in its template.
+        $updated_content = preg_replace_callback(
+            '/^(<div\\b[^>]*\\bwp-block-query\\b[^>]*>)/',
+            static function($matches) use ($overview) {
+                return $matches[1] . $overview;
+            },
+            $block_content,
+            1
+        );
+
+        return is_string($updated_content) ? $updated_content : $block_content;
     }
 
     public function render_modal() {

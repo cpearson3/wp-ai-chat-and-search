@@ -128,7 +128,7 @@ Supported attributes:
 
 The overview is intentionally inline and does not open or depend on the chat modal. Theme developers can customize it through the `.wp-ai-search-overview` BEM classes and these CSS variables: `--wp-ai-overview-accent`, `--wp-ai-overview-accent-soft`, `--wp-ai-overview-border`, `--wp-ai-overview-text`, `--wp-ai-overview-muted`, `--wp-ai-overview-surface`, and `--wp-ai-overview-radius`.
 
-When **Replace WordPress Search with AI Overview** is enabled in the plugin settings, the plugin inserts this same overview automatically before the first result in the main standard WordPress search loop. The site's regular results remain below the overview. Developers using a custom search template can continue to place `[wp_ai_overview]` explicitly for exact placement.
+When **Replace WordPress Search with AI Overview** is enabled in the plugin settings, the plugin inserts this same overview inside the inherited Query Loop on a standard block-theme search template. The site's regular results remain below the overview. Developers using a custom search template can continue to place `[wp_ai_overview]` explicitly for exact placement.
 
 = Is there a block? =
 
