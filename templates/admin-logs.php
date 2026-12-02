@@ -12,6 +12,13 @@ $errors_url = admin_url('admin.php?page=wp-ai-search-error-logs');
 
     <div class="wp-ai-search-content wp-ai-search-content">
         <?php if ($view === 'conversations') : ?>
+            <?php if ($delete_status === 'deleted') : ?>
+                <div class="notice notice-success"><p><?php esc_html_e('Conversation and messages deleted.', 'wp-ai-search'); ?></p></div>
+            <?php elseif ($delete_status === 'not_found') : ?>
+                <div class="notice notice-info"><p><?php esc_html_e('That conversation no longer exists.', 'wp-ai-search'); ?></p></div>
+            <?php elseif ($delete_status === 'failed') : ?>
+                <div class="notice notice-error"><p><?php esc_html_e('Could not delete the conversation. Please try again.', 'wp-ai-search'); ?></p></div>
+            <?php endif; ?>
             <div class="wp-ai-search-admin-summary">
                 <div>
                     <span><?php esc_html_e('Conversations', 'wp-ai-search'); ?></span>
@@ -140,6 +147,18 @@ $errors_url = admin_url('admin.php?page=wp-ai-search-error-logs');
                                 </article>
                             <?php endforeach; ?>
                         </div>
+                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                            <input type="hidden" name="action" value="wp_ai_search_delete_conversation">
+                            <input type="hidden" name="conversation_id" value="<?php echo esc_attr((string) $selected_conversation['id']); ?>">
+                            <?php wp_nonce_field('wp_ai_search_delete_conversation_' . $selected_conversation['id']); ?>
+                            <p>
+                                <label>
+                                    <input type="checkbox" name="confirm_delete" value="1" required>
+                                    <?php esc_html_e('Permanently delete this conversation and all of its messages from this site.', 'wp-ai-search'); ?>
+                                </label>
+                            </p>
+                            <button type="submit" class="button"><?php esc_html_e('Delete conversation', 'wp-ai-search'); ?></button>
+                        </form>
                     <?php endif; ?>
                 </div>
             </div>

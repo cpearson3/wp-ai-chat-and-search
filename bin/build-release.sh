@@ -9,12 +9,18 @@ ZIP_FILE="${BUILD_DIR}/${PLUGIN_SLUG}.zip"
 
 cd "${ROOT_DIR}"
 
+for asset in build/index.js build/index.asset.php src/block/block.json; do
+  if [[ ! -s "${asset}" ]]; then
+    printf 'Missing release asset: %s\nRun npm run build before packaging.\n' "${asset}" >&2
+    exit 1
+  fi
+done
+
 rm -rf "${PACKAGE_DIR}" "${ZIP_FILE}"
 mkdir -p "${PACKAGE_DIR}"
 
 rsync -am \
   --exclude-from="${ROOT_DIR}/.distignore" \
-  --exclude="bin" \
   ./ "${PACKAGE_DIR}/"
 
 mkdir -p "${PACKAGE_DIR}/build"

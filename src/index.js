@@ -7,6 +7,8 @@ import {
 	useState,
 } from '@wordpress/element';
 
+import { getSourceExcerpt } from './source-excerpt';
+
 const STORAGE_KEY = 'wpAiSearchConversation.v2';
 const VISITOR_TOKEN_KEY = 'wpAiSearchVisitorToken.v1';
 
@@ -51,14 +53,10 @@ function rememberVisitorToken( token ) {
 	}
 }
 
-function saveCache( conversationId, messages ) {
+function saveCache( conversationId ) {
 	window.localStorage.setItem(
 		STORAGE_KEY,
-		JSON.stringify( {
-			conversationId,
-			messages,
-			savedAt: Date.now(),
-		} )
+		JSON.stringify( { conversationId } )
 	);
 }
 
@@ -97,35 +95,11 @@ function normalizeServerMessage( message ) {
 		id: message.id,
 		query: message.query,
 		sources: message.sources,
-		products: message.products,
+		products:
+			message.products || getProductsFromResults( message.sources || [] ),
 		status: message.status,
 		createdAt: message.created_at,
 	} );
-}
-
-function restoreCachedMarkdown( message, cachedById ) {
-	const cached = cachedById.get( String( message.id ) );
-	if (
-		! cached?.content ||
-		cached.role !== message.role ||
-		collapseMarkdownText( cached.content ) !== message.content
-	) {
-		return message;
-	}
-
-	return {
-		...message,
-		content: cached.content,
-		sources: message.sources?.length ? message.sources : cached.sources,
-		products: message.products?.length ? message.products : cached.products,
-	};
-}
-
-function collapseMarkdownText( text ) {
-	return String( text || '' )
-		.replace( /<[^>]*>/g, '' )
-		.replace( /\s+/g, ' ' )
-		.trim();
 }
 
 function ChatApp( { root } ) {
@@ -154,12 +128,10 @@ function ChatApp( { root } ) {
 	useEffect( () => {
 		const cached = loadCache();
 		if ( cached.conversationId ) {
-			const cachedMessages = Array.isArray( cached.messages )
-				? cached.messages
-				: [];
+			// Discard older transcripts stored under this key before resuming.
+			saveCache( cached.conversationId );
 			setConversationId( cached.conversationId );
-			setMessages( cachedMessages );
-			hydrateConversation( cached.conversationId, cachedMessages );
+			hydrateConversation( cached.conversationId );
 		}
 
 		const openHandler = ( event ) => {
@@ -183,9 +155,9 @@ function ChatApp( { root } ) {
 
 	useEffect( () => {
 		if ( conversationId ) {
-			saveCache( conversationId, messages );
+			saveCache( conversationId );
 		}
-	}, [ conversationId, messages ] );
+	}, [ conversationId ] );
 
 	useEffect( () => {
 		if ( listRef.current ) {
@@ -224,23 +196,13 @@ function ChatApp( { root } ) {
 		return id;
 	}
 
-	async function hydrateConversation( id, cachedMessages = [] ) {
+	async function hydrateConversation( id ) {
 		try {
-			const cachedById = new Map(
-				cachedMessages
-					.filter( ( message ) => message?.id )
-					.map( ( message ) => [ String( message.id ), message ] )
-			);
 			const conversation = await apiFetch(
 				`${ config.conversations_url }/${ id }`
 			);
-			const serverMessages = ( conversation.messages || [] ).map(
-				normalizeServerMessage
-			);
 			setMessages(
-				serverMessages.map( ( message ) =>
-					restoreCachedMarkdown( message, cachedById )
-				)
+				( conversation.messages || [] ).map( normalizeServerMessage )
 			);
 		} catch ( requestError ) {
 			if ( requestError.status === 403 || requestError.status === 404 ) {
@@ -248,7 +210,7 @@ function ChatApp( { root } ) {
 				setConversationId( null );
 				setMessages( [] );
 			}
-			// Keep local cache for temporary network failures.
+			// Keep the conversation ID for temporary network failures.
 		}
 	}
 
@@ -681,30 +643,28 @@ function Sources( { sources } ) {
 				{ sources.length } source{ sources.length === 1 ? '' : 's' }
 			</summary>
 			<div className="wp-ai-search-sources-list">
-				{ sources.map( ( source, index ) => (
-					<a
-						className="wp-ai-search-source-item"
-						href={ source.permalink || source.url || '#' }
-						target="_blank"
-						rel="noreferrer"
-						key={ `${ source.url || source.permalink }-${ index }` }
-					>
-						<span className="wp-ai-search-source-number">
-							{ index + 1 }
-						</span>
-						<span className="wp-ai-search-source-content">
-							<strong>{ source.title || 'Untitled' }</strong>
-							{ source.content && (
-								<span>
-									{ stripHtml( source.content ).slice(
-										0,
-										180
-									) }
-								</span>
-							) }
-						</span>
-					</a>
-				) ) }
+				{ sources.map( ( source, index ) => {
+					const excerpt = getSourceExcerpt( source.content );
+					return (
+						<a
+							className="wp-ai-search-source-item"
+							href={ source.permalink || source.url || '#' }
+							target="_blank"
+							rel="noreferrer"
+							key={ `${
+								source.url || source.permalink
+							}-${ index }` }
+						>
+							<span className="wp-ai-search-source-number">
+								{ index + 1 }
+							</span>
+							<span className="wp-ai-search-source-content">
+								<strong>{ source.title || 'Untitled' }</strong>
+								{ excerpt ? <span>{ excerpt }</span> : null }
+							</span>
+						</a>
+					);
+				} ) }
 			</div>
 		</details>
 	);
@@ -754,14 +714,6 @@ function Markdown( { content } ) {
 			dangerouslySetInnerHTML={ { __html: html } }
 		/>
 	);
-}
-
-function stripHtml( html ) {
-	const doc = new window.DOMParser().parseFromString(
-		String( html || '' ),
-		'text/html'
-	);
-	return doc.body.textContent || '';
 }
 
 function parsePositiveInt( value ) {

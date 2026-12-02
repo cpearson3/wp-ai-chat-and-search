@@ -1,8 +1,20 @@
 # Changelog
 
+## 1.0.2
+
+- Use the selected AI provider and exact models without switching providers or models. Use the original query for local search if keyword extraction fails.
+- Fix first-time guest conversation creation, preserve stream token case, and restore support for the legacy REST integration header.
+- Restrict AI search to selected public, searchable post types. Exclude password-protected posts and products hidden from search; select Products in settings to include WooCommerce results.
+- Remove the inactive custom-field and ACF search setting.
+- End source excerpts at complete sentence boundaries.
+- Load transcripts only after the server verifies ownership, and stop storing transcripts in the browser.
+- Add administrator-only conversation deletion and separate, opt-in retention periods for conversations and operational logs. Remove plugin settings and scheduled cleanup on uninstall.
+- Expand the privacy and build documentation, add offline regressions, ignore generated `build/` files in Git, and keep `bin/` and other development files out of release ZIPs.
+
 ## 1.0.1
 
-- Added support for Gemini 3.7 Flash model
+- Updated the efficient model choices to GPT-6 Luna, GPT-6.1 Terra, Gemini 4 Hydrogen, and Gemini 3.5 Flash-Lite, with compatibility for saved legacy selections.
+- Fixed keyword extraction to use its own configured model instead of the summary model.
 - Added the `[wp_ai_overview]` shortcode for inline, source-backed AI summaries on search-result pages.
 - Changed the Replace WordPress Search setting to place an inline AI Overview above standard search results instead of opening the chat modal.
 - Prevented stale chat conversations from retrying after a 403 or 404 response.

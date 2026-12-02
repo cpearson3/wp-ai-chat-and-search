@@ -17,6 +17,7 @@ class Admin_Logs {
         add_action('admin_enqueue_scripts', array(__CLASS__, 'enqueue_scripts'));
         add_action('wp_ajax_wp_ai_search_delete_logs', array(__CLASS__, 'ajax_delete_logs'));
         add_action('wp_ajax_wp_ai_search_delete_all_logs', array(__CLASS__, 'ajax_delete_all_logs'));
+        add_action('admin_post_wp_ai_search_delete_conversation', array(__CLASS__, 'delete_conversation'));
     }
     
     /**
@@ -109,6 +110,9 @@ class Admin_Logs {
         }
         
         $view = 'conversations';
+        $delete_status = isset($_GET['conversation_delete']) && is_string($_GET['conversation_delete'])
+            ? sanitize_key(wp_unslash($_GET['conversation_delete']))
+            : '';
 
         // Get current filters and pagination
         $page = isset($_GET['paged']) ? max(1, intval(wp_unslash($_GET['paged']))) : 1;
@@ -124,6 +128,26 @@ class Admin_Logs {
         $conversation_stats = WP_AI_Search_Conversations::get_admin_stats();
 
         include PLUGIN_DIR . 'templates/admin-logs.php';
+    }
+
+    public static function delete_conversation() {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('You do not have permission to delete conversations.', 'wp-ai-search'), '', ['response' => 403]);
+        }
+
+        $submitted_id = $_POST['conversation_id'] ?? null;
+        $conversation_id = is_string($submitted_id)
+            ? filter_var(wp_unslash($submitted_id), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+        if (!$conversation_id || ($_POST['confirm_delete'] ?? '') !== '1') {
+            wp_die(esc_html__('Select a conversation and confirm its deletion.', 'wp-ai-search'), '', ['response' => 400]);
+        }
+        check_admin_referer('wp_ai_search_delete_conversation_' . $conversation_id);
+
+        $deleted = WP_AI_Search_Conversations::delete_conversation($conversation_id);
+        $result = $deleted === false ? 'failed' : ($deleted > 0 ? 'deleted' : 'not_found');
+        wp_safe_redirect(add_query_arg('conversation_delete', $result, admin_url('admin.php?page=wp-ai-search-logs')), 303);
+        exit;
     }
 
     public static function render_error_logs_page() {

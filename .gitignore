@@ -12,6 +12,7 @@ Thumbs.db
 /node_modules/
 
 # Build directories
+/build/
 /dist/
 
 # Environment files

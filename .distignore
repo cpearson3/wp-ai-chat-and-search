@@ -8,6 +8,9 @@ WORDPRESS_BEST_PRACTICES_REPORT.md
 QA_CHECKLIST.md
 plans
 tmp
+bin
+.impeccable.md
+LANDING-PAGE-SUMMARY.md
 build
 plugin.log
 README.md

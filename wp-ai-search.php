@@ -3,7 +3,7 @@
  * Plugin Name: AI Chat and Search for WordPress
  * Plugin URI: https://github.com/cpearson3/wp-ai-chat-and-search
  * Description: AI chat and search for WordPress with conversational answers grounded in site content.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Author: Clarence Pearson
@@ -12,6 +12,8 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wp-ai-search
  */
+
+use WordPress\AiClient\AiClient;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -28,8 +30,9 @@ if (file_exists(dirname(__FILE__) . '/vendor/autoload.php')) {
     require_once dirname(__FILE__) . '/vendor/autoload.php';
 }
 
-// Define plugin activation and deactivation hooks
+// Register plugin lifecycle hooks.
 register_activation_hook(__FILE__, 'wp_ai_search_activate');
+register_deactivation_hook(__FILE__, 'wp_ai_search_deactivate');
 register_uninstall_hook(__FILE__, 'wp_ai_search_uninstall');
 
 /**
@@ -46,18 +49,55 @@ function wp_ai_search_activate() {
     WP_AI_Search_Conversations::create_tables();
 }
 
-/**
- * Plugin uninstall function
- * Drops the logs database table
- */
+function wp_ai_search_deactivate($network_deactivating) {
+    require_once plugin_dir_path(__FILE__) . 'includes/class-wp-ai-search-retention.php';
+    wp_ai_search_each_site([WP_AI_Search_Retention::class, 'clear_schedule'], $network_deactivating);
+}
+
 function wp_ai_search_uninstall() {
-    // Include DB Logger class
-    require_once plugin_dir_path(__FILE__) . 'includes/class-db-logger.php';
-    require_once plugin_dir_path(__FILE__) . 'includes/class-wp-ai-search-conversations.php';
-    
-    // Drop logs table
-    DB_Logger::drop_table();
-    WP_AI_Search_Conversations::drop_tables();
+    $dir = plugin_dir_path(__FILE__) . 'includes/';
+    require_once $dir . 'class-db-logger.php';
+    require_once $dir . 'class-wp-ai-search-conversations.php';
+    require_once $dir . 'class-wp-ai-search-retention.php';
+
+    wp_ai_search_each_site(static function() {
+        WP_AI_Search_Retention::clear_schedule();
+        DB_Logger::drop_table();
+        WP_AI_Search_Conversations::drop_tables();
+
+        foreach ([
+            'modal_title', 'search_input_placeholder', 'common_questions', 'replace_wp_search',
+            'enable_logging', 'searchable_post_types', 'max_search_results', 'ai_provider',
+            'extraction_model', 'generative_model', 'integration_token', 'create_summary_prompt',
+            'enable_trusted_domains', 'trusted_domains', 'search_custom_fields', 'search_acf_groups',
+            'gemini_extraction_model', 'gemini_generative_model',
+        ] as $option) {
+            delete_option('wp_ai_search_plugin_' . $option);
+        }
+        delete_option(WP_AI_Search_Retention::CONVERSATION_OPTION);
+        delete_option(WP_AI_Search_Retention::LOG_OPTION);
+    }, true);
+}
+
+function wp_ai_search_each_site($callback, $network_wide) {
+    if (!$network_wide || !is_multisite()) {
+        $callback();
+        return;
+    }
+
+    $offset = 0;
+    do {
+        $site_ids = get_sites(['fields' => 'ids', 'number' => 100, 'offset' => $offset, 'orderby' => 'id', 'order' => 'ASC']);
+        foreach ($site_ids as $site_id) {
+            switch_to_blog((int) $site_id);
+            try {
+                $callback();
+            } finally {
+                restore_current_blog();
+            }
+        }
+        $offset += count($site_ids);
+    } while (count($site_ids) === 100);
 }
 
 /**
@@ -96,7 +136,7 @@ if (!class_exists('WP_AI_Search')) {
         }
 
         private function define_constants() {
-            define('PLUGIN_VERSION', '1.0.0');
+            define('PLUGIN_VERSION', '1.0.2');
             define('PLUGIN_DIR', plugin_dir_path(__FILE__));
             define('PLUGIN_URL', plugin_dir_url(__FILE__));
         }
@@ -118,6 +158,7 @@ if (!class_exists('WP_AI_Search')) {
             require_once PLUGIN_DIR . '/includes/class-logger.php'; // Keep for backward compatibility
             require_once PLUGIN_DIR . '/includes/class-db-logger.php';
             require_once PLUGIN_DIR . '/includes/class-wp-ai-search-conversations.php';
+            require_once PLUGIN_DIR . '/includes/class-wp-ai-search-retention.php';
             require_once PLUGIN_DIR . '/includes/class-admin-logs.php';
             require_once PLUGIN_DIR . '/includes/class-wp-ai-search-prompts.php';
             require_once PLUGIN_DIR . '/includes/class-wp-ai-search-settings.php';
@@ -147,6 +188,9 @@ if (!class_exists('WP_AI_Search')) {
             if (class_exists('WP_AI_Search_Conversations')) {
                 WP_AI_Search_Conversations::initialize();
             }
+
+            add_action('init', [WP_AI_Search_Retention::class, 'sync_schedule']);
+            add_action(WP_AI_Search_Retention::CRON_HOOK, [WP_AI_Search_Retention::class, 'run']);
         }
 
         /**
@@ -342,43 +386,14 @@ if (!class_exists('WP_AI_Search')) {
          * Get prompt result using WordPress 7.0 AI Client
          */
         private function get_prompt_result($system_prompt, $query) {
-            if ( ! function_exists( 'wp_ai_client_prompt' ) ) {
-                wp_ai_search_log('WordPress AI Client (wp_ai_client_prompt) is not available.', WP_AI_SEARCH_LOG_ERROR);
-                return $query;
-            }
-
-            // Get LLM model preference
-            $model = $this->settings->get_llm_model('generative');
-            
-            try {
-                $response = wp_ai_client_prompt( 'User query: ' . $query )
-                    ->using_system_instruction( $system_prompt )
-                    ->using_model_preference( $model )
-                    ->generate_text();
-
-                if ( is_wp_error( $response ) ) {
-                    throw new Exception( $response->get_error_message() );
-                }
-
-                return $response;
-            } catch (Exception $e) {
-                wp_ai_search_log('WordPress AI Client Error: ' . $e->getMessage(), WP_AI_SEARCH_LOG_ERROR);
-                return $query;
-            }
+            $response = $this->generate_ai_text('extraction', $system_prompt, 'User query: ' . $query);
+            return is_wp_error($response) ? $query : $response;
         }
 
         /**
          * Process search results using WordPress 7.0 AI Client
          */
         private function process_search_results($system_prompt, $results, $query, $conversation_context = []) {
-            if ( ! function_exists( 'wp_ai_client_prompt' ) ) {
-                wp_ai_search_log('WordPress AI Client (wp_ai_client_prompt) is not available.', WP_AI_SEARCH_LOG_ERROR);
-                return '';
-            }
-
-            // Get LLM model preference
-            $model = $this->settings->get_llm_model('generative');
-
             // Format results for the API
             $formatted_results = array_map(function($result) {
                 return array(
@@ -401,36 +416,43 @@ if (!class_exists('WP_AI_Search')) {
                 $prompt_text = $context_text . "\n\n" . $prompt_text;
             }
 
-            try {
-                $response = wp_ai_client_prompt( $prompt_text )
-                    ->using_system_instruction( $system_prompt )
-                    ->using_model_preference( $model )
-                    ->generate_text();
+            return $this->generate_ai_text('generative', $system_prompt, $prompt_text);
+        }
 
-                if ( is_wp_error( $response ) ) {
-                    throw new Exception( $response->get_error_message() );
-                }
-
-                if ( ! is_string( $response ) ) {
-                    wp_ai_search_log('WordPress AI Client returned a non-string summary response.', WP_AI_SEARCH_LOG_WARNING, [
-                        'response_type' => gettype($response),
-                        'model' => $model,
-                    ]);
-                    return '';
-                }
-
-                if ( trim($response) === '' ) {
-                    wp_ai_search_log('WordPress AI Client returned an empty summary response.', WP_AI_SEARCH_LOG_WARNING, [
-                        'model' => $model,
-                        'result_count' => count($results),
-                    ]);
-                }
-
-                return $response;
-            } catch (Exception $e) {
-                wp_ai_search_log('WordPress AI Client Error: ' . $e->getMessage(), WP_AI_SEARCH_LOG_ERROR);
-                return '';
+        private function generate_ai_text($type, $system_prompt, $prompt_text) {
+            if (!function_exists('wp_ai_client_prompt') || !class_exists(AiClient::class) ||
+                (function_exists('wp_supports_ai') && !wp_supports_ai())) {
+                return new WP_Error('wp_ai_search_ai_disabled', __('AI search is unavailable on this site.', 'wp-ai-search'), ['status' => 503]);
             }
+
+            $provider = $this->settings->get_ai_provider();
+            $model_id = $this->settings->get_llm_model($type);
+
+            try {
+                // An explicit model prevents the AI Client from falling back to another provider or model.
+                $model = AiClient::defaultRegistry()->getProviderModel($provider, $model_id);
+                $response = wp_ai_client_prompt($prompt_text)
+                    ->using_model($model)
+                    ->using_system_instruction($system_prompt)
+                    ->generate_text();
+            } catch (Exception $e) {
+                $response = null;
+            }
+
+            if (is_string($response) && trim($response) !== '') {
+                return $response;
+            }
+
+            // Provider errors may contain request data, so log only the configuration.
+            wp_ai_search_log('The configured AI model could not generate a response.', WP_AI_SEARCH_LOG_ERROR, [
+                'ai_provider' => $provider,
+                'model' => $model_id,
+            ]);
+            return new WP_Error(
+                'wp_ai_search_ai_unavailable',
+                __('The configured AI model is unavailable. Check the provider connection and model settings, then try again.', 'wp-ai-search'),
+                ['status' => 503]
+            );
         }
 
         private function get_summary_prompt() {
@@ -601,6 +623,9 @@ if (!class_exists('WP_AI_Search')) {
                     // 3. Process search results to get answer summary
                     $answer_prompt = WP_AI_Search_Default_Prompts::GET_ANSWER;
                     $answer = $this->process_search_results($answer_prompt, $search_results, $query);
+                    if (is_wp_error($answer)) {
+                        return $answer;
+                    }
 
                     // 4. Format and return
                     $formatted_results = [];
@@ -716,6 +741,10 @@ if (!class_exists('WP_AI_Search')) {
                 $this->send_sse_event(['phase' => 'summarizing', 'message' => 'Crafting your answer...']);
                 
                 $summary = $this->process_search_results($summary_prompt, $search_results, $search_query, $conversation_context);
+                if (is_wp_error($summary)) {
+                    $this->send_sse_event(['phase' => 'error', 'message' => $summary->get_error_message()]);
+                    exit;
+                }
 
                 $assistant_message = null;
                 if ($conversation_id) {
@@ -792,13 +821,6 @@ if (!class_exists('WP_AI_Search')) {
                     return $search_query;
                 }
 
-                // Extract search term
-                $extract_search_term_prompt = WP_AI_Search_Default_Prompts::EXTRACT_SEARCH_TERM;
-                
-                // Get prompt result
-                $extracted_search_term = $this->get_prompt_result($extract_search_term_prompt, $search_query);
-
-                // Perform WordPress search
                 $post_ids = $this->parse_post_ids($params['post_ids'] ?? '');
                 $taxonomy_id = $this->parse_taxonomy_id($params['taxonomy_id'] ?? 0);
                 $conversation_id = absint($params['conversation_id'] ?? 0);
@@ -806,6 +828,7 @@ if (!class_exists('WP_AI_Search')) {
                     return new WP_Error('forbidden', __('You cannot access this conversation.', 'wp-ai-search'), ['status' => 403]);
                 }
 
+                $extracted_search_term = $this->get_prompt_result(WP_AI_Search_Default_Prompts::EXTRACT_SEARCH_TERM, $search_query);
                 $search_results = $this->search_site($extracted_search_term, $post_ids, $taxonomy_id);
                 $conversation_context = $conversation_id ? WP_AI_Search_Conversations::get_recent_context($conversation_id) : $this->normalize_conversation_context($params['conversation'] ?? []);
 
@@ -821,6 +844,9 @@ if (!class_exists('WP_AI_Search')) {
 
                 // Create summary of search results
                 $summary = $this->process_search_results($summary_prompt, $search_results, $search_query, $conversation_context);
+                if (is_wp_error($summary)) {
+                    return $summary;
+                }
 
                 $assistant_message = null;
                 if ($conversation_id) {
@@ -919,6 +945,9 @@ if (!class_exists('WP_AI_Search')) {
 
                 // Get answer
                 $answer = $this->process_search_results($answer_prompt, $search_results, $search_query);
+                if (is_wp_error($answer)) {
+                    return $answer;
+                }
                 
                 // Get model information for logging
                 $ai_provider = $this->settings->get_ai_provider();
@@ -1004,6 +1033,9 @@ if (!class_exists('WP_AI_Search')) {
             $search_results = $this->search_site($extracted_search_term, $post_ids, $taxonomy_id);
             $conversation_context = WP_AI_Search_Conversations::get_recent_context($conversation_id);
             $summary = $this->process_search_results($this->get_summary_prompt(), $search_results, $search_query, $conversation_context);
+            if (is_wp_error($summary)) {
+                return $summary;
+            }
 
             $assistant_message = WP_AI_Search_Conversations::add_message($conversation_id, 'assistant', $summary, [
                 'query' => $search_query,
@@ -1139,7 +1171,7 @@ if (!class_exists('WP_AI_Search')) {
                 return new WP_Error('forbidden', __('Integration token is not configured.', 'wp-ai-search'), ['status' => 403]);
             }
 
-            $request_token = $request->get_header('wp-ai-search-token');
+            $request_token = trim($request->get_header('wp-ai-search-token') ?? '');
             if ($request_token === '') {
                 $request_token = $request->get_header('wp-ai-search-search-token');
             }
@@ -1162,7 +1194,7 @@ if (!class_exists('WP_AI_Search')) {
 
         private function get_stream_token_from_request($request) {
             $stream_token = $request->get_param('stream_token');
-            return is_string($stream_token) ? sanitize_key(wp_unslash($stream_token)) : '';
+            return is_string($stream_token) && preg_match('/\A[A-Za-z0-9]{32}\z/', $stream_token) ? $stream_token : '';
         }
 
         private function normalize_search_query($query) {

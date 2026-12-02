@@ -77,11 +77,47 @@ class WP_AI_Search_Conversations {
         return $wpdb->prefix . 'wp_ai_search_messages';
     }
 
+    public static function delete_conversation($conversation_id) {
+        return self::delete_conversations([$conversation_id]);
+    }
+
+    public static function delete_inactive_before($cutoff) {
+        global $wpdb;
+
+        $ids = $wpdb->get_col($wpdb->prepare(
+            'SELECT id FROM %i WHERE updated_at < %s ORDER BY updated_at, id LIMIT 250',
+            self::conversations_table(),
+            $cutoff
+        ));
+
+        return self::delete_conversations($ids, $cutoff);
+    }
+
+    private static function delete_conversations($ids, $cutoff = null) {
+        global $wpdb;
+
+        $ids = array_values(array_filter(array_map('intval', $ids), static function($id) { return $id > 0; }));
+        if (!$ids) {
+            return 0;
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '%d'));
+        $args = array_merge([self::conversations_table(), self::messages_table()], $ids);
+        $sql = "DELETE c, m FROM %i AS c LEFT JOIN %i AS m ON m.conversation_id = c.id WHERE c.id IN ($placeholders)";
+        if ($cutoff !== null) {
+            // Activity may have resumed since the batch was selected.
+            $sql .= ' AND c.updated_at < %s';
+            $args[] = $cutoff;
+        }
+
+        return $wpdb->query($wpdb->prepare($sql, $args));
+    }
+
     public static function get_or_create_visitor_token($request = null) {
         $token = '';
 
         if ($request && method_exists($request, 'get_header')) {
-            $token = $request->get_header(self::VISITOR_HEADER);
+            $token = $request->get_header(self::VISITOR_HEADER) ?? '';
         }
 
         if ($token === '' && isset($_COOKIE[self::VISITOR_COOKIE])) {
@@ -122,17 +158,19 @@ class WP_AI_Search_Conversations {
         $now = current_time('mysql');
         $title = isset($args['title']) ? self::sanitize_title($args['title']) : '';
 
+        $user_id = get_current_user_id();
+        $conversation = [
+            'conversation_uuid' => wp_generate_uuid4(),
+            'user_id' => $user_id ?: null,
+            'visitor_hash' => $user_id ? null : self::hash_visitor_token($visitor_token),
+            'title' => $title !== '' ? $title : null,
+            'status' => 'active',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
         $inserted = $wpdb->insert(
             self::conversations_table(),
-            [
-                'conversation_uuid' => wp_generate_uuid4(),
-                'user_id' => get_current_user_id() ?: null,
-                'visitor_hash' => get_current_user_id() ? null : self::hash_visitor_token($visitor_token),
-                'title' => $title !== '' ? $title : null,
-                'status' => 'active',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
+            $conversation,
             ['%s', '%d', '%s', '%s', '%s', '%s', '%s']
         );
 
@@ -140,8 +178,9 @@ class WP_AI_Search_Conversations {
             return new WP_Error('conversation_create_failed', __('Unable to create conversation.', 'wp-ai-search'), ['status' => 500]);
         }
 
+        $conversation['id'] = (int) $wpdb->insert_id;
         return [
-            'conversation' => self::get_conversation((int) $wpdb->insert_id, $request),
+            'conversation' => self::format_conversation($conversation, []),
             'visitor_token' => $visitor_token,
         ];
     }
@@ -302,26 +341,32 @@ class WP_AI_Search_Conversations {
         $status = isset($args['status']) ? sanitize_key($args['status']) : 'complete';
         $status = in_array($status, ['complete', 'error', 'interrupted'], true) ? $status : 'complete';
 
-        $inserted = $wpdb->insert(
+        // Do not store an answer if its conversation was deleted while AI generation was in progress.
+        $inserted = $wpdb->query($wpdb->prepare(
+            'INSERT INTO %i (conversation_id, role, content, `query`, sources, status, created_at)
+            SELECT id, %s, %s, NULLIF(%s, \'\'), NULLIF(%s, \'\'), %s, %s FROM %i WHERE id = %d FOR UPDATE',
             self::messages_table(),
-            [
-                'conversation_id' => $conversation_id,
-                'role' => $role,
-                'content' => $content,
-                'query' => $query,
-                'sources' => $sources ? wp_json_encode($sources) : null,
-                'status' => $status,
-                'created_at' => current_time('mysql'),
-            ],
-            ['%d', '%s', '%s', '%s', '%s', '%s', '%s']
-        );
+            $role,
+            $content,
+            $query ?? '',
+            $sources ? wp_json_encode($sources) : '',
+            $status,
+            current_time('mysql'),
+            self::conversations_table(),
+            $conversation_id
+        ));
 
-        if (!$inserted) {
+        if ($inserted === false) {
             return new WP_Error('message_create_failed', __('Unable to store conversation message.', 'wp-ai-search'), ['status' => 500]);
         }
 
+        if ($inserted === 0) {
+            return new WP_Error('not_found', __('Conversation not found.', 'wp-ai-search'), ['status' => 404]);
+        }
+
+        $message_id = (int) $wpdb->insert_id;
         self::touch_conversation($conversation_id, $role === 'user' ? $content : '');
-        return self::get_message((int) $wpdb->insert_id);
+        return self::get_message($message_id);
     }
 
     public static function get_recent_context($conversation_id, $limit = 8) {

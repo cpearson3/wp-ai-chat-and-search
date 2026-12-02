@@ -16,6 +16,9 @@ class WP_AI_Search_Query {
         $ranked_results = array();
         $candidate_limit = max($max_results * 3, $max_results);
         $searchable_post_types = self::get_searchable_post_types();
+        if (!$searchable_post_types) {
+            return [];
+        }
         $taxonomy_id = absint($taxonomy_id);
 
         if (!empty($post_ids) && is_array($post_ids)) {
@@ -23,6 +26,7 @@ class WP_AI_Search_Query {
             $args = array(
                 'post_type' => $searchable_post_types,
                 'post_status' => 'publish',
+                'has_password' => false,
                 'posts_per_page' => -1,
                 'post__in' => $post_ids,
                 'orderby' => 'post__in',
@@ -41,6 +45,7 @@ class WP_AI_Search_Query {
                     's' => $term,
                     'post_type' => $searchable_post_types,
                     'post_status' => 'publish',
+                    'has_password' => false,
                     'posts_per_page' => $candidate_limit,
                 );
                 $args = self::add_taxonomy_filter($args, $taxonomy_id);
@@ -104,11 +109,21 @@ class WP_AI_Search_Query {
 
         while ($query->have_posts()) {
             $query->the_post();
-            $post_id = get_the_ID();
+            $post = get_post();
+            if (!$post || $post->post_status !== 'publish' || $post->post_password !== '' || !is_post_publicly_viewable($post)) {
+                continue;
+            }
+
+            $post_id = $post->ID;
+            $post_type = $post->post_type;
+            $product = $post_type === 'product' && function_exists('wc_get_product') ? wc_get_product($post_id) : null;
+            if ($post_type === 'product' && (!$product || !in_array($product->get_catalog_visibility(), ['visible', 'search'], true))) {
+                continue;
+            }
+
             $title = get_the_title();
             $content = wp_strip_all_tags(get_the_content());
             $content = apply_filters('wp_ai_search_pre_ai_content', $content, $post_id);
-            $post_type = get_post_type($post_id);
 
             if (!isset($ranked_results[$post_id])) {
                 $ranked_results[$post_id] = array(
@@ -124,7 +139,9 @@ class WP_AI_Search_Query {
                     'position_total' => 0,
                 );
 
-                $ranked_results[$post_id] = self::add_product_data($ranked_results[$post_id], $post_id);
+                if ($product) {
+                    $ranked_results[$post_id] = self::add_product_data($ranked_results[$post_id], $product);
+                }
                 $content = $ranked_results[$post_id]['content'];
             }
 
@@ -159,23 +176,13 @@ class WP_AI_Search_Query {
         $post_types = get_option('wp_ai_search_plugin_searchable_post_types', array('post', 'page'));
         $post_types = is_array($post_types) ? $post_types : array('post', 'page');
 
-        if (post_type_exists('product')) {
-            $post_types[] = 'product';
-        }
-
-        return array_values(array_unique(array_filter(array_map('sanitize_key', $post_types))));
+        return array_values(array_intersect(
+            get_post_types(['public' => true, 'exclude_from_search' => false]),
+            $post_types
+        ));
     }
 
-    private static function add_product_data($result, $post_id) {
-        if ($result['type'] !== 'product' || !function_exists('wc_get_product')) {
-            return $result;
-        }
-
-        $product = wc_get_product($post_id);
-        if (!$product) {
-            return $result;
-        }
-
+    private static function add_product_data($result, $product) {
         $image_id = $product->get_image_id();
         $image_url = $image_id ? wp_get_attachment_image_url($image_id, 'woocommerce_thumbnail') : '';
 

@@ -264,6 +264,16 @@ class DB_Logger {
 
         return $wpdb->delete($table_name, ['log_level' => $level], ['%s']);
     }
+
+    public static function delete_created_before($cutoff) {
+        global $wpdb;
+
+        return $wpdb->query($wpdb->prepare(
+            'DELETE FROM %i WHERE created_at < %s ORDER BY created_at, id LIMIT 1000',
+            self::get_table_name(),
+            $cutoff
+        ));
+    }
     
     /**
      * Get available log levels

@@ -1,10 +1,10 @@
 === AI Chat and Search for WordPress ===
 Contributors: clarencepearson
-Tags: search, ai, artificial-intelligence, rest-api, chat, blocks
+Tags: search, ai, rest-api, chat, blocks
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.3
-Stable tag: 1.0.0
+Stable tag: 1.0.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Add AI-powered chat, search summaries, and answer generation to WordPress using 
 
 == Description ==
 
-AI Chat and Search for WordPress enhances site search with a conversational AI chat interface, AI-generated summaries, and direct answers. It searches WordPress content, optionally includes custom field content, and sends selected search context through the WordPress AI Client so a configured AI connector can generate a helpful response.
+AI Chat and Search for WordPress enhances site search with a conversational AI chat interface, AI-generated summaries, and direct answers. It searches selected public WordPress content and sends matching context through the WordPress AI Client so a configured AI connector can generate a response.
 
 The plugin is designed for sites that want a conversational search experience while keeping provider credentials managed through WordPress AI connectors instead of storing provider API keys directly in this plugin.
 
@@ -27,7 +27,6 @@ The plugin is designed for sites that want a conversational search experience wh
 * Question-and-answer shortcode for content-aware answers.
 * WordPress AI Client support through configured connectors.
 * Provider/model settings for extraction and answer generation.
-* Optional custom field and ACF content search.
 * REST API endpoints for trusted external integrations.
 * Integration-token authentication for external REST API clients.
 * Optional trusted-domain checks for REST requests.
@@ -39,7 +38,7 @@ The plugin is designed for sites that want a conversational search experience wh
 
 1. A visitor submits a search query or question in the chat interface.
 2. The plugin asks the configured AI connector to extract optimized search terms.
-3. WordPress search runs against selected public post types and, if enabled, custom fields.
+3. Search runs against the public, searchable post types selected in settings. Password-protected posts are excluded. To include WooCommerce products, select Products; only products visible in search are eligible.
 4. Matching titles, URLs, and content excerpts are sent through the WordPress AI Client.
 5. The configured AI connector returns a summary or answer.
 6. The user and assistant turns are stored as a conversation for follow-up context.
@@ -51,7 +50,7 @@ The plugin is designed for sites that want a conversational search experience wh
 3. Configure your AI provider connector in WordPress.
 4. Go to AI Chat and Search > Settings.
 5. Select the AI provider, extraction model, and generative model.
-6. Configure searchable post types, custom field search, logging, REST API security, and summary preferences.
+6. Configure searchable post types, logging, REST API security, and summary preferences.
 7. Add the AI Chat and Search block or shortcode to a page or template.
 
 == Frequently Asked Questions ==
@@ -71,15 +70,13 @@ Administrators should review the privacy policy, data-processing terms, and rete
 AI requests may include:
 
 * The visitor's search query or question.
+* Recent user and assistant messages for follow-up questions.
 * Extracted search terms.
 * Matching post/page titles.
 * Matching post/page URLs.
 * Matching post/page content excerpts.
-* Custom field values if custom field search is enabled.
-* ACF field values if ACF search is enabled and matching fields are configured.
+* Public product details, if the Products post type is selected and the product is visible in search.
 * Prompt and tone instructions configured by the administrator.
-
-Avoid enabling custom field search for private, sensitive, regulated, or user-specific data unless your site policies and provider agreements allow that data to be processed by the configured AI provider.
 
 = Does this plugin store conversations or logs? =
 
@@ -164,13 +161,13 @@ You can optionally limit answers to specific posts:
 
 = Does this plugin modify site content? =
 
-No. Search and answer generation are read-only. The plugin creates a database table for logs and stores plugin settings, but it does not modify posts or pages.
+No. The plugin stores settings, chats, and optional operational logs, but it does not modify posts or pages.
 
 == Privacy ==
 
 This plugin can process visitor-submitted search queries and site content through external AI services, depending on the AI connector configured by the site administrator.
 
-When a visitor submits a search or question, the plugin may send the visitor's query, matching content excerpts, post titles, post URLs, selected custom field values, and prompt instructions through the WordPress AI Client to the configured AI connector. The connector may pass that information to an external AI provider. The exact provider, endpoint, retention policy, training policy, and geographic processing location depend on the connector and provider chosen by the site administrator.
+The plugin may send search queries, matching content, post titles, post URLs, public product details, and prompt instructions through the WordPress AI Client to the configured AI connector. Follow-up chat requests may also include recent user and assistant messages. If the site administrator enables AI Overview on search pages, the overview automatically processes the search term when the page opens. The connector may pass that information to an external AI provider. The exact provider, endpoint, retention policy, training policy, and geographic processing location depend on the connector and provider chosen by the site administrator.
 
 Administrators are responsible for:
 
@@ -181,6 +178,14 @@ Administrators are responsible for:
 * Informing users that search queries may be processed by an AI service if required by applicable law or policy.
 
 The plugin stores conversations locally in the WordPress database so administrators can review chat history, AI responses, and cited sources. The optional operational logging feature stores error and diagnostic logs separately. Logs may include search queries, generated summaries or answers, extracted search terms, referring URLs, provider/model metadata, and request context. Logging should be enabled only when useful for troubleshooting or monitoring, and old logs should be deleted when no longer needed.
+
+To resume a chat, the browser stores the conversation ID and a visitor token in local storage. The plugin also sets a visitor cookie that expires after one year. Chat transcripts are loaded from the server after an ownership check. Starting a new chat does not delete the previous conversation from the database.
+
+Administrators can open a thread under **AI Chat and Search > Conversations** and confirm its permanent deletion. That removes the thread, messages, and stored sources from the conversation tables. It does not cancel an AI request already in progress. Operational logs are separate and may still contain the same query or response; administrators can delete error entries from the Error Logs screen.
+
+Automatic deletion is off by default. Under **AI Chat and Search > Settings**, administrators can set separate retention periods of 30, 90, or 365 days. Conversation retention is measured from the last message activity; log retention is measured from the time an entry was created and applies to all operational log levels. Retention applies to existing and new records. WordPress Cron removes eligible records in batches, so expiry is not immediate and depends on WordPress Cron running.
+
+Uninstalling removes the plugin's conversation and log tables, settings (including the integration token), and scheduled cleanup. It does not clear browser storage, database backups, or data held by the provider.
 
 External REST API clients must use an integration token configured by the administrator. Treat this token like a password. Store it server-side, transmit it only over HTTPS, rotate it if exposed, and do not include it in public code, browser-side scripts, screenshots, public tickets, or documentation.
 
@@ -194,7 +199,7 @@ Possible providers include, but are not limited to:
 * OpenAI: https://openai.com/policies/terms-of-use and https://openai.com/policies/privacy-policy
 * Anthropic: https://www.anthropic.com/legal/commercial-terms and https://www.anthropic.com/legal/privacy
 
-This plugin does not force a specific provider. The active connector and provider are controlled by the site administrator.
+The plugin uses the provider and models selected by the site administrator. If the selected summary model cannot respond, it reports an error rather than sending the query to a different model or provider. If only keyword extraction fails, the plugin searches WordPress using the original query.
 
 == Screenshots ==
 
@@ -202,7 +207,27 @@ This plugin does not force a specific provider. The active connector and provide
 2. Search form and AI-generated answer.
 3. Conversation review dashboard and error log context viewer.
 
+== Development ==
+
+Readable frontend source is included in `src/`. The [source repository](https://github.com/cpearson3/wp-ai-chat-and-search) also contains the npm dependency manifest and lockfile. From a checkout matching the release, run `npm ci` and `npm run build` to regenerate the frontend assets. The release script and offline regression tests in `bin/` are for contributors and are not required to run the plugin.
+
 == Changelog ==
+
+= 1.0.2 =
+* Use the selected AI provider and exact models without switching to another provider or model.
+* Fix first-time guest chats, stream token handling, and the legacy integration header.
+* Restrict search to selected public content and exclude password-protected posts and products hidden from search.
+* Remove the inactive custom-field and ACF search setting.
+* Load chat transcripts from the server rather than storing them in the browser.
+* Add administrator-only conversation deletion and separate retention settings for chats and logs. Automatic deletion is off by default.
+* Remove plugin settings, including the integration token, and scheduled cleanup on uninstall.
+* Keep source excerpts on complete sentence boundaries.
+
+= 1.0.1 =
+* Update OpenAI and Google model choices and preserve compatibility with saved model selections.
+* Use the configured extraction model for keyword extraction.
+* Add the inline AI Overview shortcode and show the overview above standard results when enabled.
+* Handle inaccessible stored conversations without retrying them.
 
 = 1.0.0 =
 * Initial WordPress.org release.
@@ -211,11 +236,13 @@ This plugin does not force a specific provider. The active connector and provide
 * Add REST API endpoints protected by WordPress REST nonces or integration tokens.
 * Add optional trusted-domain checks for REST requests.
 * Add configurable AI provider/model settings.
-* Add optional custom field and ACF content search.
 * Add database-backed admin logs.
 * Add privacy and external service disclosures for AI processing.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+To include WooCommerce products in AI search, select Products under Searchable Post Types.
 
 = 1.0.0 =
 Initial WordPress.org release.

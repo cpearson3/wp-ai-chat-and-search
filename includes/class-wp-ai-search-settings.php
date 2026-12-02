@@ -5,6 +5,18 @@ if (!defined('ABSPATH')) exit;
  * Plugin Settings Class
  */
 class WP_AI_Search_Settings {
+    private const MODEL_REPLACEMENTS = array(
+        'google' => array(
+            'gemini-3.7-flash' => 'gemini-4-hydrogen',
+            'gemini-3.5-flash' => 'gemini-4-hydrogen',
+            'gemini-3.1-flash-lite-preview' => 'gemini-3.5-flash-lite'
+        ),
+        'openai' => array(
+            'gpt-5.6-luna' => 'gpt-6-luna',
+            'gpt-5.6-terra' => 'gpt-6.1-terra'
+        )
+    );
+
     private static $instance = null;
     private static $ai_providers = array();
 
@@ -26,16 +38,15 @@ class WP_AI_Search_Settings {
             'google' => array(
                 'label' => __('Google Gemini', 'wp-ai-search'),
                 'models' => array(
-                    'gemini-3.7-flash' => __('Gemini 3.7 Flash', 'wp-ai-search'),
-                    'gemini-3.5-flash' => __('Gemini 3.5 Flash', 'wp-ai-search'),
-                    'gemini-3.1-flash-lite-preview' => __('Gemini 3.1 Flash Lite Preview', 'wp-ai-search')
+                    'gemini-4-hydrogen' => __('Gemini 4 Hydrogen', 'wp-ai-search'),
+                    'gemini-3.5-flash-lite' => __('Gemini 3.5 Flash-Lite', 'wp-ai-search')
                 )
             ),
             'openai' => array(
                 'label' => __('OpenAI', 'wp-ai-search'),
                 'models' => array(
-                    'gpt-5.6-luna' => __('GPT-5.6 Luna', 'wp-ai-search'),
-                    'gpt-5.6-terra' => __('GPT-5.6 Terra', 'wp-ai-search'),
+                    'gpt-6-luna' => __('GPT-6 Luna', 'wp-ai-search'),
+                    'gpt-6.1-terra' => __('GPT-6.1 Terra', 'wp-ai-search'),
                     'gpt-5.4-mini' => __('GPT-5.4 Mini', 'wp-ai-search')
                 )
             ),
@@ -94,17 +105,18 @@ class WP_AI_Search_Settings {
      * Get model name from settings
      */
     public function get_llm_model($type = 'extraction') {
-        if ($type === 'extraction') {
-            $model = get_option('wp_ai_search_plugin_extraction_model');
-            return !empty($model) ? $model : get_option('wp_ai_search_plugin_gemini_extraction_model', 'gemini-3.5-flash');
+        $provider = $this->get_ai_provider();
+        $type = $type === 'extraction' ? 'extraction' : 'generative';
+        $model = get_option('wp_ai_search_plugin_' . $type . '_model');
+        if (empty($model) && $provider === 'google') {
+            return $this->get_legacy_llm_model($type);
         }
 
-        $model = get_option('wp_ai_search_plugin_generative_model');
-        return !empty($model) ? $model : get_option('wp_ai_search_plugin_gemini_generative_model', 'gemini-3.5-flash');
+        return $this->sanitize_ai_model($model, $provider);
     }
 
     public function get_ai_provider() {
-        return get_option('wp_ai_search_plugin_ai_provider', 'google');
+        return $this->sanitize_ai_provider(get_option('wp_ai_search_plugin_ai_provider', 'google'));
     }
 
     public function get_models_for_provider($provider = null) {
@@ -141,35 +153,42 @@ class WP_AI_Search_Settings {
     }
 
     public function sanitize_ai_provider($provider) {
-        return array_key_exists($provider, self::$ai_providers) ? $provider : 'google';
+        return is_string($provider) && isset(self::$ai_providers[$provider]) ? $provider : 'google';
     }
 
     public function sanitize_ai_model($model, $provider = null) {
-        if (!$provider && isset($_POST['wp_ai_search_plugin_ai_provider'])) {
+        if (!$provider && is_string($_POST['wp_ai_search_plugin_ai_provider'] ?? null)) {
             $provider = sanitize_key(wp_unslash($_POST['wp_ai_search_plugin_ai_provider']));
         }
 
-        $provider = $provider ? $provider : $this->get_ai_provider();
-        if (isset(self::$ai_providers[$provider]['models'][$model])) {
-            return $model;
+        $provider = $this->sanitize_ai_provider($provider ?: $this->get_ai_provider());
+        $models = $this->get_models_for_provider($provider);
+        if (is_string($model)) {
+            $model = self::MODEL_REPLACEMENTS[$provider][$model] ?? $model;
+            if (isset($models[$model])) {
+                return $model;
+            }
         }
-        // Return first available model for the provider
-        $models = self::$ai_providers[$provider]['models'] ?? array();
-        return array_key_first($models) ?: 'gemini-3.5-flash';
+
+        return array_key_first($models);
     }
 
     public function get_legacy_llm_model($type = 'extraction') {
-        if ($type === 'extraction') {
-            return get_option('wp_ai_search_plugin_gemini_extraction_model', 'gemini-3.5-flash');
-        }
-
-        return get_option('wp_ai_search_plugin_gemini_generative_model', 'gemini-3.5-flash');
+        $type = $type === 'extraction' ? 'extraction' : 'generative';
+        $model = get_option('wp_ai_search_plugin_gemini_' . $type . '_model');
+        return $this->sanitize_ai_model($model, 'google');
     }
 
     /**
      * Get settings fields
      */
     private function get_settings_fields() {
+        $retention_options = [
+            0 => __('Keep until manually deleted', 'wp-ai-search'),
+            30 => __('30 days', 'wp-ai-search'),
+            90 => __('90 days', 'wp-ai-search'),
+            365 => __('365 days', 'wp-ai-search'),
+        ];
         $fields = array(
             'modal_title' => array(
                 'label' => __('Modal Title', 'wp-ai-search'),
@@ -207,6 +226,22 @@ class WP_AI_Search_Settings {
                 'sanitize_callback' => 'rest_sanitize_boolean',
                 'default' => false
             ),
+            'conversation_retention_days' => [
+                'label' => __('Conversation Retention', 'wp-ai-search'),
+                'type' => 'select',
+                'options' => $retention_options,
+                'description' => __('If enabled, WordPress permanently deletes conversations and their messages after this period without activity. Applies to existing and new conversations.', 'wp-ai-search'),
+                'sanitize_callback' => [WP_AI_Search_Retention::class, 'sanitize_days'],
+                'default' => 0,
+            ],
+            'log_retention_days' => [
+                'label' => __('Operational Log Retention', 'wp-ai-search'),
+                'type' => 'select',
+                'options' => $retention_options,
+                'description' => __('If enabled, WordPress permanently deletes operational logs older than this period, including existing logs and logs other than errors.', 'wp-ai-search'),
+                'sanitize_callback' => [WP_AI_Search_Retention::class, 'sanitize_days'],
+                'default' => 0,
+            ],
             'searchable_post_types' => array(
                 'label' => __('Searchable Post Types', 'wp-ai-search'),
                 'type' => 'checkboxes',
@@ -214,13 +249,6 @@ class WP_AI_Search_Settings {
                 'description' => __('Select the post types to include in the search query.', 'wp-ai-search'),
                 'sanitize_callback' => array($this, 'sanitize_post_types'),
                 'default' => array('post', 'page')
-            ),
-            'search_custom_fields' => array(
-                'label' => __('Search Custom Fields', 'wp-ai-search'),
-                'type' => 'checkbox',
-                'description' => __('Include post custom field values in search queries. This may increase search time but provides more comprehensive results.', 'wp-ai-search'),
-                'sanitize_callback' => 'rest_sanitize_boolean',
-                'default' => false
             ),
             'max_search_results' => array(
                 'label' => __('Max Search Results', 'wp-ai-search'),
@@ -242,16 +270,14 @@ class WP_AI_Search_Settings {
                 'type' => 'select',
                 'options' => $this->get_models_for_provider(),
                 'description' => __('Select the model to use when extracting optimized search terms from the user query.', 'wp-ai-search'),
-                'sanitize_callback' => array($this, 'sanitize_ai_model'),
-                'default' => 'gemini-3.5-flash'
+                'sanitize_callback' => array($this, 'sanitize_ai_model')
             ),
             'generative_model' => array(
                 'label' => __('Generative Model', 'wp-ai-search'),
                 'type' => 'select',
                 'options' => $this->get_models_for_provider(),
                 'description' => __('Select the model to use when generating search summaries and answers.', 'wp-ai-search'),
-                'sanitize_callback' => array($this, 'sanitize_ai_model'),
-                'default' => 'gemini-3.5-flash'
+                'sanitize_callback' => array($this, 'sanitize_ai_model')
             ),
             'integration_token' => array(
                 'label' => __('REST API Integration Token', 'wp-ai-search'),
@@ -306,7 +332,7 @@ class WP_AI_Search_Settings {
      * Get all registered post types
      */
     private function get_post_types() {
-        $post_types = get_post_types(array('public' => true), 'objects');
+        $post_types = get_post_types(array('public' => true, 'exclude_from_search' => false), 'objects');
         $options = array();
         foreach ($post_types as $post_type) {
             $options[$post_type->name] = $post_type->label;
@@ -402,9 +428,9 @@ class WP_AI_Search_Settings {
         // Add fields
         foreach ($this->get_settings_fields() as $key => $field) {
             // Determine section for the field
-            if (in_array($key, ['modal_title', 'replace_wp_search', 'enable_logging', 'search_input_placeholder', 'common_questions'])) {
+            if (in_array($key, ['modal_title', 'replace_wp_search', 'enable_logging', 'search_input_placeholder', 'common_questions', 'conversation_retention_days', 'log_retention_days'])) {
                 $section = 'wp_ai_search_plugin_general_section';
-            } elseif (in_array($key, ['searchable_post_types', 'search_custom_fields', 'search_acf_groups', 'max_search_results'])) {
+            } elseif (in_array($key, ['searchable_post_types', 'max_search_results'])) {
                 $section = 'wp_ai_search_plugin_search_section';
             } elseif (in_array($key, ['integration_token', 'ai_provider', 'extraction_model', 'generative_model'])) {
                 $section = 'wp_ai_search_plugin_api_section';
@@ -478,7 +504,11 @@ class WP_AI_Search_Settings {
     public function render_field($args) {
         $key = $args['key'];
         $field = $args['field'];
-        $value = get_option('wp_ai_search_plugin_' . $key, $field['default'] ?? '');
+        if ($key === 'extraction_model' || $key === 'generative_model') {
+            $value = $this->get_llm_model($key === 'extraction_model' ? 'extraction' : 'generative');
+        } else {
+            $value = get_option('wp_ai_search_plugin_' . $key, $field['default'] ?? '');
+        }
         
         // Check if field should be shown based on condition
         if (!empty($field['condition'])) {
