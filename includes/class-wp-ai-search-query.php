@@ -7,15 +7,12 @@ class WP_AI_Search_Query {
     const KNOWLEDGE_TAG_TAXONOMY = 'wp_ai_search_knowledge_tag';
 
     public static function search($search_term, $post_ids = null, $taxonomy_id = 0) {
-        $max_results = get_option('wp_ai_search_plugin_max_search_results', 3);
-        $search_terms = array_values(array_filter(array_map('trim', explode(',', $search_term))));
-        if (empty($search_terms) && !empty($search_term)) {
-            $search_terms = array(trim($search_term));
-        }
-
+        $scope = self::get_search_scope();
+        $max_results = $scope['max_results'];
+        $search_terms = self::split_search_terms($search_term);
         $ranked_results = array();
         $candidate_limit = max($max_results * 3, $max_results);
-        $searchable_post_types = self::get_searchable_post_types();
+        $searchable_post_types = $scope['post_types'];
         if (!$searchable_post_types) {
             return [];
         }
@@ -81,6 +78,18 @@ class WP_AI_Search_Query {
         });
 
         return array_slice($all_results, 0, $max_results);
+    }
+
+    public static function split_search_terms($search_term) {
+        $terms = array_values(array_filter(array_map('trim', explode(',', $search_term))));
+        return !$terms && !empty($search_term) ? [trim($search_term)] : $terms;
+    }
+
+    public static function get_search_scope() {
+        return [
+            'max_results' => get_option('wp_ai_search_plugin_max_search_results', 3),
+            'post_types' => self::get_searchable_post_types(),
+        ];
     }
 
     private static function add_taxonomy_filter($args, $taxonomy_id) {

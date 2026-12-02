@@ -222,7 +222,7 @@ class WP_AI_Search_Settings {
             'enable_logging' => array(
                 'label' => __('Enable Logging', 'wp-ai-search'),
                 'type' => 'checkbox',
-                'description' => __('Enable debug logging for troubleshooting purposes.', 'wp-ai-search'),
+                'description' => __('Store submitted AI search queries and troubleshooting events in the WordPress database for this site. Administrators can review them under Logs.', 'wp-ai-search'),
                 'sanitize_callback' => 'rest_sanitize_boolean',
                 'default' => false
             ),

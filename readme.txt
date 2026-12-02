@@ -4,7 +4,7 @@ Tags: search, ai, rest-api, chat, blocks
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 8.3
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,9 +82,13 @@ AI requests may include:
 
 Yes. Conversations are stored in the site's WordPress database so administrators with `manage_options` can review visitor questions, AI responses, and cited sources in a conversation-friendly admin screen.
 
-Operational logs are separate and are still available for troubleshooting errors, blocked requests, and system events. If logging is enabled, logs may include search queries, extracted terms, generated answers or summaries, referring URLs, model/provider metadata, and request context.
+Operational logs are separate and are off by default. When logging is enabled, the plugin records submitted queries it processes for AI search as Info entries in the site's WordPress database. Administrators can view queries and filter operational events by severity under **AI Chat and Search > Logs**.
 
 Disable logging when it is not needed, clear old logs regularly, and avoid using this feature for sensitive visitor data unless your site's privacy policy covers it.
+
+= How can I troubleshoot search results? =
+
+Open **AI Chat and Search > Search Test**. A local test shows the configured search scope and ranked results without contacting an AI provider. An explicit full AI test also shows keyword extraction and answer generation. The configured provider may receive the query and matching content and may charge for processing. Test runs do not create saved conversations or log entries.
 
 = What REST API endpoints are available? =
 
@@ -177,11 +181,11 @@ Administrators are responsible for:
 * Avoiding the use of sensitive, private, regulated, or user-specific data in searchable content unless the provider relationship permits it.
 * Informing users that search queries may be processed by an AI service if required by applicable law or policy.
 
-The plugin stores conversations locally in the WordPress database so administrators can review chat history, AI responses, and cited sources. The optional operational logging feature stores error and diagnostic logs separately. Logs may include search queries, generated summaries or answers, extracted search terms, referring URLs, provider/model metadata, and request context. Logging should be enabled only when useful for troubleshooting or monitoring, and old logs should be deleted when no longer needed.
+The plugin stores conversations locally in the WordPress database so administrators can review chat history, AI responses, and cited sources. If **Enable Logging** is on, the plugin separately records the validated text of AI search queries it processes, including searches with no matches or that fail after processing starts. Operational logs can also contain diagnostic details such as result counts and provider/model metadata. Logs from earlier plugin versions may include extracted terms, generated responses, and referring URLs. Turning logging off stops new log entries; it does not delete existing entries. Enable logging only when needed and delete old logs when they are no longer useful.
 
 To resume a chat, the browser stores the conversation ID and a visitor token in local storage. The plugin also sets a visitor cookie that expires after one year. Chat transcripts are loaded from the server after an ownership check. Starting a new chat does not delete the previous conversation from the database.
 
-Administrators can open a thread under **AI Chat and Search > Conversations** and confirm its permanent deletion. That removes the thread, messages, and stored sources from the conversation tables. It does not cancel an AI request already in progress. Operational logs are separate and may still contain the same query or response; administrators can delete error entries from the Error Logs screen.
+Administrators can open a thread under **AI Chat and Search > Conversations** and confirm its permanent deletion. That removes the thread, messages, and stored sources from the conversation tables. It does not cancel an AI request already in progress. Operational logs are separate and may still contain the same query or response; administrators can delete selected entries from the Logs screen.
 
 Automatic deletion is off by default. Under **AI Chat and Search > Settings**, administrators can set separate retention periods of 30, 90, or 365 days. Conversation retention is measured from the last message activity; log retention is measured from the time an entry was created and applies to all operational log levels. Retention applies to existing and new records. WordPress Cron removes eligible records in batches, so expiry is not immediate and depends on WordPress Cron running.
 
@@ -212,6 +216,12 @@ The plugin uses the provider and models selected by the site administrator. If t
 Readable frontend source is included in `src/`. The [source repository](https://github.com/cpearson3/wp-ai-chat-and-search) also contains the npm dependency manifest and lockfile. From a checkout matching the release, run `npm ci` and `npm run build` to regenerate the frontend assets. The release script and offline regression tests in `bin/` are for contributors and are not required to run the plugin.
 
 == Changelog ==
+
+= 1.0.3 =
+* Add the Search Test admin page to preview extracted search terms, matched public content, and generated answers without writing logs.
+* Add AJAX conversation detail viewing in the Conversations admin screen with site-timezone timestamps.
+* Improve operational logs filtering, pagination, and bulk-delete safeguards.
+* Refresh admin navigation, dashboard, and styles.
 
 = 1.0.2 =
 * Use the selected AI provider and exact models without switching to another provider or model.

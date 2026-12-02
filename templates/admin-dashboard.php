@@ -47,7 +47,7 @@ $activity_data = DB_Logger::get_30_day_activity();
                     <h2><span class="dashicons dashicons-format-chat"></span> <?php _e('Review Conversations', 'wp-ai-search'); ?></h2>
                 </div>
                 <div class="wp-ai-search-admin-card-body wp-ai-search-admin-card-body">
-                    <p><?php _e('Review visitor conversations, inspect AI responses, and use the Error Logs tab when troubleshooting is needed.', 'wp-ai-search'); ?></p>
+                    <p><?php _e('Review visitor conversations, inspect AI responses, and use the Logs tab to troubleshoot requests.', 'wp-ai-search'); ?></p>
                     <a href="<?php echo esc_url(admin_url('admin.php?page=wp-ai-search-logs')); ?>" class="button button-primary">
                         <?php _e('Review Conversations', 'wp-ai-search'); ?>
                     </a>
@@ -65,6 +65,9 @@ $activity_data = DB_Logger::get_30_day_activity();
                 </p>
                 <p>
                     <?php _e('Review your AI provider\'s privacy policy and data handling practices before enabling search features. You can configure AI providers and models in the Settings page.', 'wp-ai-search'); ?>
+                </p>
+                <p>
+                    <?php esc_html_e('When logging is enabled, submitted AI search queries are also stored in the WordPress database for this site.', 'wp-ai-search'); ?>
                 </p>
                 <a href="<?php echo esc_url(admin_url('admin.php?page=wp-ai-search-settings')); ?>" class="button button-secondary">
                     <?php _e('Review AI Provider Settings', 'wp-ai-search'); ?>

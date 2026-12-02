@@ -8,7 +8,8 @@ $header_subtitles = array(
     'wp-ai-search'          => __('AI chat, search, and summarization overview', 'wp-ai-search'),
     'wp-ai-search-settings' => __('Configure chat behavior, AI models, and integrations', 'wp-ai-search'),
     'wp-ai-search-logs'     => __('Review stored conversations and cited sources', 'wp-ai-search'),
-    'wp-ai-search-error-logs' => __('Troubleshoot failed, blocked, and system requests', 'wp-ai-search')
+    'wp-ai-search-test'     => __('See what the plugin searches and what it finds', 'wp-ai-search'),
+    'wp-ai-search-error-logs' => __('Review search queries and operational events', 'wp-ai-search')
 );
 
 $current_subtitle = isset($header_subtitles[$current_tab]) ? $header_subtitles[$current_tab] : __('AI chat, search, and summarization', 'wp-ai-search');
@@ -32,6 +33,9 @@ $current_subtitle = isset($header_subtitles[$current_tab]) ? $header_subtitles[$
             <?php _e('Conversations', 'wp-ai-search'); ?>
         </a>
         <a href="<?php echo esc_url(admin_url('admin.php?page=wp-ai-search-error-logs')); ?>" class="nav-tab wp-ai-search-nav-item wp-ai-search-nav-item <?php echo $current_tab === 'wp-ai-search-error-logs' ? 'nav-tab-active active' : ''; ?>">
-            <?php _e('Error Logs', 'wp-ai-search'); ?>
+            <?php _e('Logs', 'wp-ai-search'); ?>
+        </a>
+        <a href="<?php echo esc_url(admin_url('admin.php?page=wp-ai-search-test')); ?>" class="nav-tab wp-ai-search-nav-item <?php echo $current_tab === 'wp-ai-search-test' ? 'nav-tab-active active' : ''; ?>">
+            <?php esc_html_e('Search Test', 'wp-ai-search'); ?>
         </a>
     </nav>

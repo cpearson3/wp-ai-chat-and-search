@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Add the Search Test admin page to preview extracted search terms, matched public content, and generated answers without writing logs.
+- Add AJAX conversation detail viewing in the Conversations admin screen with site-timezone timestamps.
+- Improve operational logs filtering (level, date range, and search query), pagination, and bulk-delete safeguards.
+- Refresh admin navigation, dashboard, and theme styles, and add offline tests for admin conversations, operational logs, and the Search Test page.
+
 ## 1.0.2
 
 - Use the selected AI provider and exact models without switching providers or models. Use the original query for local search if keyword extraction fails.

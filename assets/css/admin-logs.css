@@ -3,19 +3,27 @@
  */
 
 .wp-ai-search-logs .column-date {
-    width: 15%;
+    width: 10rem;
 }
 
 .wp-ai-search-logs .column-level {
-    width: 10%;
-}
-
-.wp-ai-search-logs .column-message {
-    width: 60%;
+    width: 6rem;
 }
 
 .wp-ai-search-logs .column-actions {
-    width: 15%;
+    width: 8rem;
+}
+
+.wp-ai-search-log-table-scroll {
+    overflow-x: auto;
+}
+
+.wp-ai-search-log-table-scroll .logs-table {
+    min-width: 37rem;
+}
+
+.wp-ai-search-logs .log-message {
+    overflow-wrap: anywhere;
 }
 
 .wp-ai-search-logs .log-context {
@@ -52,6 +60,50 @@
     border: 1px solid #7e8993;
     box-sizing: border-box;
     border-radius: 4px;
+}
+
+.wp-ai-search-log-toolbar,
+.wp-ai-search-log-toolbar__form,
+.wp-ai-search-log-toolbar__group,
+.wp-ai-search-conversation-delete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.wp-ai-search-log-toolbar {
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 16px;
+}
+
+.wp-ai-search-log-toolbar__form {
+    gap: 12px;
+}
+
+.wp-ai-search-log-toolbar input,
+.wp-ai-search-log-toolbar select {
+    max-width: 100%;
+    margin: 0;
+}
+
+.wp-ai-search-log-toolbar input[type="search"] {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.wp-ai-search-log-toolbar .button,
+.wp-ai-search-conversation-delete .button {
+    margin: 0;
+}
+
+.wp-ai-search-conversation-delete {
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid #dcdcde;
 }
 
 .wp-ai-search-subnav {
@@ -121,6 +173,15 @@
     color: #1d2327;
 }
 
+.wp-ai-search-conversation-card.is-selected {
+    background: #edf4f9;
+}
+
+.wp-ai-search-conversation-card:focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: -2px;
+}
+
 .wp-ai-search-conversation-card__title {
     font-weight: 700;
 }
@@ -146,6 +207,7 @@
 
 .wp-ai-search-conversation-detail__header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
     padding: 18px 20px;
@@ -204,6 +266,7 @@
 
 .wp-ai-search-admin-message__body {
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .wp-ai-search-admin-message__body p {
@@ -232,5 +295,10 @@
     .wp-ai-search-admin-summary,
     .wp-ai-search-conversation-admin {
         grid-template-columns: 1fr;
+    }
+
+    .wp-ai-search-conversation-list {
+        max-height: min(45vh, 360px);
+        overflow: auto;
     }
 }

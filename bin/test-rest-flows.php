@@ -30,6 +30,9 @@ function wp_verify_nonce($nonce, $action) { return false; }
 function absint($value) { return abs((int) $value); }
 function set_transient($key, $value, $expiration) { $GLOBALS['transients'][$key] = $value; }
 function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
+function delete_transient($key) { unset($GLOBALS['transients'][$key]); }
+function wp_json_encode($value) { return json_encode($value); }
+function wp_strip_all_tags($value) { return strip_tags($value); }
 function wp_generate_password($length, ...$args) {
     return str_repeat($length === 48 ? 'Ab' : 'Cd', $length / 2);
 }
@@ -47,6 +50,7 @@ function expect_same($expected, $actual, $description) {
 
 class WP_Error {
     public function __construct(public $code, public $message, public $data) {}
+    public function get_error_message() { return $this->message; }
 }
 
 class WP_REST_Response {
@@ -64,13 +68,51 @@ $wpdb = new class {
     public $prefix = 'test_';
     public $insert_id = 0;
     public $conversation;
+    public $logs = [];
 
     public function insert($table, $row, $format) {
+        if ($table === 'test_wp_ai_search_logs') {
+            $this->logs[] = $row;
+            return 1;
+        }
         $this->insert_id = 123;
         $this->conversation = $row;
         return 1;
     }
 };
+
+require dirname(__DIR__) . '/includes/class-wp-ai-search-prompts.php';
+require dirname(__DIR__) . '/includes/class-db-logger.php';
+
+class WP_AI_Search_Query {
+    public static $fail = false;
+    public static function search($term, $ids, $taxonomy_id) {
+        if (self::$fail) {
+            throw new RuntimeException('Fixture failure.');
+        }
+        return [];
+    }
+}
+
+class Offline_AI {
+    public static function defaultRegistry() { return new self(); }
+    public function getProviderModel($provider, $model) { return $model; }
+    public function using_model($model) { return $this; }
+    public function using_system_instruction($prompt) { return $this; }
+    public function generate_text() { return 'Offline model result'; }
+}
+
+class_alias(Offline_AI::class, 'WordPress\AiClient\AiClient');
+function wp_supports_ai() { return $GLOBALS['enable_offline_ai'] ?? false; }
+function wp_ai_client_prompt($prompt) { return new Offline_AI(); }
+
+function search_query_messages() {
+    global $wpdb;
+    $entries = array_filter($wpdb->logs, static function($entry) {
+        return $entry['context'] === '{"event":"search_query"}' && $entry['log_level'] === 'info';
+    });
+    return array_values(array_column($entries, 'message'));
+}
 
 $created = WP_AI_Search_Conversations::create_conversation(new Test_Request());
 expect_same(123, $created['conversation']['id'], 'A new visitor gets the conversation ID immediately');
@@ -84,9 +126,52 @@ expect_same($_COOKIE[WP_AI_Search_Conversations::VISITOR_COOKIE], $returning['vi
 unset($_COOKIE[WP_AI_Search_Conversations::VISITOR_COOKIE]);
 
 $plugin = WP_AI_Search::get_instance();
+$options['wp_ai_search_plugin_enable_logging'] = true;
 $stream = $plugin->create_search_stream_token(new Test_Request(['search_query' => 'Test search']));
 expect_same(200, $stream->status, 'An ordinary search receives a stream token');
 expect_same(true, $plugin->permission_callback_stream_token(new Test_Request($stream->data)), 'The issued stream token works without losing its case');
+expect_same([], $wpdb->logs, 'Issuing a stream token must not log a query.');
+
+if (($argv[1] ?? '') === 'stream') {
+    $stream = $plugin->create_search_stream_token(new Test_Request(['search_query' => '0']));
+    register_shutdown_function(static function() {
+        expect_same(['Search query: 0'], search_query_messages(), 'The stream logs its original query, including "0", before generation fails.');
+    });
+    $plugin->get_search_results_stream(new Test_Request($stream->data));
+}
+
+expect_same('invalid_request', $plugin->get_search_results(new Test_Request(['search_query' => '']))->code, 'Empty search is rejected.');
+expect_same([], $wpdb->logs, 'Invalid requests must not add a query entry.');
+
+expect_same('wp_ai_search_ai_disabled', $plugin->get_search_results(new Test_Request(['search_query' => '<b>No matches</b>']))->code, 'No-match search runs without an AI connector.');
+expect_same(['Search query: No matches'], search_query_messages(), 'A no-match search logs its validated query before answer generation.');
+
+WP_AI_Search_Query::$fail = true;
+expect_same('api_error', $plugin->get_search_results(new Test_Request(['search_query' => 'Failure case']))->code, 'Simulated local search failure.');
+expect_same(['Search query: No matches', 'Search query: Failure case'], search_query_messages(), 'A failed search still gets exactly one query entry.');
+
+$options['wp_ai_search_plugin_enable_logging'] = false;
+$before = $wpdb->logs;
+$plugin->get_search_results(new Test_Request(['search_query' => 'Do not log']));
+expect_same($before, $wpdb->logs, 'Disabled logging writes nothing even when the search fails.');
+
+$enable_offline_ai = true;
+WP_AI_Search_Query::$fail = false;
+(new ReflectionProperty($plugin, 'settings'))->setValue($plugin, new class {
+    public function get_ai_provider() { return 'fixture'; }
+    public function get_llm_model($type) { return $type; }
+});
+$options['wp_ai_search_plugin_enable_logging'] = true;
+$wpdb->logs = [];
+$successful = $plugin->get_search_results(new Test_Request(['search_query' => 'Original wording']));
+expect_same(200, $successful->status, 'A search can complete using the offline provider.');
+expect_same(['Search query: Original wording', 'Search complete'], array_column($wpdb->logs, 'message'), 'Completion keeps diagnostics without duplicating the original query.');
+expect_same(false, str_contains(json_encode($wpdb->logs), 'Offline model result'), 'The logger does not save extracted terms or generated text.');
+
+$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' stream';
+exec($command, $stream_output, $stream_exit);
+expect_same(0, $stream_exit, 'The streaming logging fixture exits successfully.');
+expect_same(true, str_contains(implode("\n", $stream_output), '"phase":"summarizing"'), 'The stream reached the no-results answer phase.');
 
 $options['wp_ai_search_plugin_integration_token'] = 'test-token';
 expect_same(true, $plugin->permission_callback_nonce_or_token(new Test_Request([], ['wp-ai-search-token' => 'test-token'])), 'The primary integration header works');

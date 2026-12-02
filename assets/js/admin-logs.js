@@ -178,7 +178,7 @@
 				data: {
 					action: 'wp_ai_search_delete_all_logs',
 					nonce: wpAiSearchLogs.nonce,
-					log_level: wpAiSearchLogs.currentLevel || '',
+					log_level: wpAiSearchLogs.currentLevel,
 				},
 				beforeSend() {
 					// Show loading indicator or disable buttons

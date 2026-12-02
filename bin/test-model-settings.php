@@ -33,6 +33,7 @@ class WP_Error {
 
 class DB_Logger {
     public static function log($message, $level, $context) {}
+    public static function log_search_query($query) {}
 }
 
 class Test_Ai_Registry {

@@ -18,6 +18,7 @@ class DB_Logger {
     const LEVEL_WARNING = 'warning';
     const LEVEL_ERROR = 'error';
     const LEVEL_DEBUG = 'debug';
+    private const SEARCH_QUERY_CONTEXT = ['event' => 'search_query'];
 
     /**
      * Get the full table name with prefix
@@ -119,6 +120,11 @@ class DB_Logger {
         
         return $result !== false;
     }
+
+    public static function log_search_query($query) {
+        /* translators: %s: The validated search query. */
+        return self::log(sprintf(__('Search query: %s', 'wp-ai-search'), $query), self::LEVEL_INFO, self::SEARCH_QUERY_CONTEXT);
+    }
     
     /**
      * Get logs with filtering and pagination
@@ -164,7 +170,7 @@ class DB_Logger {
         }
         
         // Filter by search term
-        if (!empty($args['search'])) {
+        if (is_string($args['search']) && $args['search'] !== '') {
             $where[] = '(message LIKE %s OR context LIKE %s)';
             $values[] = '%' . $wpdb->esc_like($args['search']) . '%';
             $values[] = '%' . $wpdb->esc_like($args['search']) . '%';
@@ -189,7 +195,11 @@ class DB_Logger {
         $args['order'] = strtoupper($args['order']) === 'ASC' ? 'ASC' : 'DESC';
         
         // Get items
-        $query = "SELECT * FROM $table_name $where_clause ORDER BY {$args['orderby']} {$args['order']} LIMIT %d OFFSET %d";
+        $order_by = "{$args['orderby']} {$args['order']}";
+        if ($args['orderby'] !== 'id') {
+            $order_by .= ", id {$args['order']}";
+        }
+        $query = "SELECT * FROM $table_name $where_clause ORDER BY $order_by LIMIT %d OFFSET %d";
         $query_values = array_merge($values, [$args['per_page'], $offset]);
         $prepared_query = $wpdb->prepare($query, $query_values);
         $items = $wpdb->get_results($prepared_query);
@@ -298,7 +308,7 @@ class DB_Logger {
         global $wpdb;
         $table_name = self::get_table_name();
         
-        // Get data for the last 30 days
+        // Query records are not request outcomes and must not inflate the dashboard counts.
         $query = "
             SELECT 
                 DATE(created_at) as date,
@@ -308,11 +318,12 @@ class DB_Logger {
                 SUM(CASE WHEN log_level = 'warning' THEN 1 ELSE 0 END) as blocked
             FROM $table_name
             WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                AND (context IS NULL OR context <> %s)
             GROUP BY DATE(created_at)
             ORDER BY date ASC
         ";
         
-        $results = $wpdb->get_results($query, ARRAY_A);
+        $results = $wpdb->get_results($wpdb->prepare($query, wp_json_encode(self::SEARCH_QUERY_CONTEXT)), ARRAY_A);
         
         // Create array with all 30 days (fill in missing days with zeros)
         $activity_data = [];
